@@ -1,0 +1,108 @@
+import AppKit
+import Observation
+import os
+
+/// Tracks the frontmost application and resolves which pocket profile is
+/// active. Event-driven only: one NSWorkspace activation observer, no polling.
+///
+/// Automatic per-app switching requires Pro and the `autoSwitchEnabled`
+/// setting; otherwise (or when no profile matches) the Global profile wins.
+/// Manual selection always wins until the next app activation.
+@MainActor
+@Observable
+final class AppContextManager {
+    /// Why the current profile is active — drives the header Trigger Badge.
+    enum TriggerSource: Equatable {
+        case globalFallback
+        case appTriggered(String)
+        case manual(String)
+    }
+
+    private(set) var activeProfileID: UUID?
+    private(set) var activeAppName: String?
+    private(set) var overrideProfileID: UUID?
+    private(set) var triggerSource: TriggerSource = .globalFallback
+
+    /// Memory Trigger: fired when an app activates a non-Global profile that
+    /// has auto-peek enabled (Pro + automatic switching only).
+    var onAutoPeekTrigger: ((PocketProfile) -> Void)?
+
+    private let store: ProfileStore
+    private let settings: SettingsStore
+    private let workspaceCenter = NSWorkspace.shared.notificationCenter
+    private let logger = Logger(subsystem: "com.magneticpockets.app", category: "AppContext")
+
+    /// Resolved live from the store so slot edits reflect immediately.
+    var activeProfile: PocketProfile? {
+        guard let activeProfileID else { return store.globalProfile }
+        return store.profiles.first { $0.id == activeProfileID }
+    }
+
+    init(store: ProfileStore, settings: SettingsStore) {
+        self.store = store
+        self.settings = settings
+        activeProfileID = store.globalProfile?.id
+
+        workspaceCenter.addObserver(
+            self,
+            selector: #selector(applicationDidActivate(_:)),
+            name: NSWorkspace.didActivateApplicationNotification,
+            object: nil
+        )
+    }
+
+    /// Removes the activation observer. Called on app termination.
+    func stop() {
+        workspaceCenter.removeObserver(
+            self,
+            name: NSWorkspace.didActivateApplicationNotification,
+            object: nil
+        )
+    }
+
+    /// Trigger Badge text shown in the pocket header.
+    var triggerLabel: String {
+        switch triggerSource {
+        case .globalFallback: "Global fallback"
+        case .appTriggered(let name): "Triggered by: \(name)"
+        case .manual(let name): "Manual · \(name)"
+        }
+    }
+
+    /// Manual override from the in-pocket profile switcher (all tiers).
+    func selectProfile(_ profile: PocketProfile) {
+        overrideProfileID = profile.id
+        activeProfileID = profile.id
+        triggerSource = .manual(profile.name)
+        logger.debug("Manual profile override set")
+    }
+
+    // MARK: - Activation handling
+
+    @objc private func applicationDidActivate(_ notification: Notification) {
+        guard
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+            app.bundleIdentifier != Bundle.main.bundleIdentifier
+        else { return }
+
+        activeAppName = app.localizedName
+        resolveProfile(for: app)
+    }
+
+    private func resolveProfile(for app: NSRunningApplication) {
+        if settings.settings.autoSwitchEnabled,
+           let bundleID = app.bundleIdentifier,
+           let match = store.profile(matchingBundleID: bundleID) {
+            activeProfileID = match.id
+            triggerSource = .appTriggered(app.localizedName ?? match.name)
+            if match.autoPeek {
+                logger.debug("Memory Trigger auto-peek for active app")
+                onAutoPeekTrigger?(match)
+            }
+        } else {
+            activeProfileID = store.globalProfile?.id
+            triggerSource = .globalFallback
+        }
+        overrideProfileID = nil
+    }
+}
