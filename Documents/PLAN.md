@@ -535,24 +535,24 @@ installer builds; docs and the roadmap are updated.
 4. Approve the new **340×520** resizable drawer.
 5. Say "start Phase 1".
 
-## Open items (post-Phase 6, updated 2026-12-09)
+## Open items (updated 2026-12-09)
 
-1. **Finish the de-licensing refactor (blocks a green build):** clean the
-   remaining stale gating references listed under "Current build status"
-   below, then re-run `swift build`, the `xcodebuild` verify command, and the
-   scripted cycle.
-2. **Wire per-module defaults:** Settings → Features exposes them; module
-   views still need to consume them (X-Ray format/quality, Whisper preset,
-   Bridge format, Loupe zoom).
-3. **Memory footprint:** idle RSS ≈ 90 MB vs the PRD's 35 MB target (idle CPU
-   is 0% ✓). Needs an Instruments pass before shipping.
-4. **Release credentials:** replace Sparkle placeholders (`SUFeedURL`,
+1. **Memory footprint:** idle RSS ≈ 90 MB vs the PRD's 35 MB target (idle
+   CPU is 0% ✓). Needs an Instruments pass before shipping.
+2. **Release credentials:** replace Sparkle placeholders (`SUFeedURL`,
    `SUPublicEDKey`), set `CODESIGN_IDENTITY` / `NOTARY_PROFILE`, run
-   `Scripts/package-release.sh`, publish the notarized `.dmg`.
-5. **Manual pass still needed:** Microphone/Speech (Whisper) and Screen
-   Recording (Loupe) TCC checks, file drag-out to Finder (name preservation
-   and no-crash), Quick Note typing with a real keyboard. (The Buy Me a
-   Coffee handle is set: `iamrakesh1m`.)
+   `Scripts/package-release.sh`, publish the notarized `.dmg`; bump the
+   version for the first public release.
+3. **Manual pass still needed:** Microphone/Speech (Whisper) and Screen
+   Recording (Loupe) TCC checks; file drag-out to Finder (name preservation,
+   no crash); Quick Note / Add-Slot typing; burn-after-drag flow.
+4. **Remote:** the git baseline is local only — add a remote/backup when
+   ready to push.
+
+**Resolved (kept for the record):** de-licensing refactor (build green, no
+gating references remain); per-module defaults (X-Ray format/quality,
+Whisper preset, Bridge format, Loupe zoom) are consumed by their views;
+Buy Me a Coffee handle set to `iamrakesh1m` in the Support tab and menu.
 
 ## Post-roadmap updates (2026-12-08 → 2026-12-09)
 
@@ -608,25 +608,21 @@ installer builds; docs and the roadmap are updated.
   **Reset Defaults…** (resets settings and profiles, with confirmation).
   Stores gained `replaceAll(with:)` / `resetToDefaults()`.
 
-### Current build status — refactor in flight (2026-12-09)
+### Build status — refactor resolved (2026-12-09)
 
-`swift build` is currently **red** while views finish de-gating. Remaining
-compile errors observed:
+The de-licensing refactor finished: every stale gating reference was removed
+from the module views and call sites, and the build is green again.
+`swift build` → 0 warnings; `xcodebuild` (Debug, `platform=macOS`) → BUILD
+SUCCEEDED; the scripted cycle passes against a Debug bundle. Cleanup batches
+1–4 are recorded above; baseline commit `f464b89` captures the finished
+tree.
 
-- `SmartXRayView` — stale `showProHint` references (the gating state was
-  removed).
-- `PocketView` — `AddSlotView` call signature mismatch (extra/missing
-  arguments incl. `onClose`) and an extra `isPro` argument passed to a
-  module view.
-- `WhisperDropView` — still calls `WhisperDropEngine(isPro:)`, removed.
-- `FileBurnerView` — `isPro` / `freeItemLimit` references (may already be
-  cleaned).
-- `AppDelegate` — legacy `license` reference in the `AppContextManager`
-  initializer (verify).
+### Documentation refresh (2026-12-09)
 
-Docs (README) now describe the intended end state above. Reconcile the
-remaining view call sites and re-run the build + scripted cycle before
-claiming a green build again.
+`README.md`, `PRD.md` (amendments), this plan, and `CLAUDE.md` were aligned
+with the finished app: free model, ten modules, Vorssaint-style HUD and
+settings, adaptive theming/accessibility, debug-only tooling, and the
+current verification workflow.
 
 ## Cross-cutting rules (apply in every phase)
 

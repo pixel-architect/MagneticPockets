@@ -12,10 +12,12 @@ Governing docs live in [`Documents/`](Documents/): `PRD.md` (product) and
 `CLAUDE.md` (engineering rules). Status, history, and open items are in
 [`Documents/PLAN.md`](Documents/PLAN.md).
 
-> **Work in progress (2026-12-09):** the Pro/licensing layer is being fully
-> removed. Core models and the Settings UI are updated, but a few module
-> views still reference removed gating APIs, so the tree may not build until
-> that cleanup finishes (exact remaining items are listed in `PLAN.md`).
+> **Status (2026-12-09):** all roadmap and cleanup batches are complete —
+> `swift build` and `xcodebuild` are green, the license layer is fully gone,
+> debug tooling ships only in Debug builds, and the project is under version
+> control (baseline commit `f464b89`). Remaining work is external: the
+> Sparkle feed/EdDSA key, Developer ID signing + notarization, and the manual
+> permission/drag checks.
 
 ## Build & run
 
@@ -119,12 +121,14 @@ key exist.
    can't resolve the embedded Sparkle framework):
 
    ```sh
+   Scripts/build-app.sh debug          # instrumented bundle (debug-only tools)
    MP_DEBUG=1 MP_DEBUG_CYCLE=1 ./build/MagneticPockets.app/Contents/MacOS/MagneticPockets
    ```
 
    Expands the pocket (held open via pin), probes a safe first card, then
-   retracts and restores the clipboard. Keep the pointer away — the cycle
-   clicks by coordinate.
+   retracts and restores the clipboard. Release bundles strip this cycle;
+   re-run `Scripts/build-app.sh` afterwards for the shipping app. Keep the
+   pointer away — the cycle clicks by coordinate.
 
 ## Debug aids
 
@@ -161,13 +165,13 @@ key exist.
 - **Permissions:** Whisper needs Microphone + Speech; the Loupe needs Screen
   Recording (grant may require an app restart). Denials show guidance with
   deep links into the right Privacy panes.
-- **Current refactor:** the legacy license seams (`LicenseManager`,
-  `AppContextManager.isProActive/canAddSlot/freeSlotLimit`,
-  `FileBurnerManager.isPro/freeItemLimit`, `WhisperDropEngine(isPro:)`) are
-  removed; remaining stale references live in a few module views and the
-  `AddSlotView` call site (see `PLAN.md`). Module defaults are exposed in
-  Settings → Features; their consumption inside the module views is part of
-  the same in-flight cleanup.
+- **Cleanup complete (2026-12-09):** the license layer is deleted with no
+  gating left anywhere; debug tooling is `#if DEBUG`-only; burner TTL ticks
+  only while items exist; Whisper fails out gracefully after repeated
+  recognition errors; card chrome uses adaptive colors for Light/Dark HUD;
+  Reduce Motion/Transparency and VoiceOver are honored; per-module defaults
+  from Settings → Features are applied by every module view. See `PLAN.md`
+  for the batch records.
 - **Release credentials:** notarization and the Sparkle feed/key remain
   external steps.
 
@@ -178,14 +182,16 @@ Sources/MagneticPockets/
 ├── App/        MagneticPocketsApp, AppDelegate
 ├── Core/       MagneticPanel, PocketController, PocketInstance,
 │               AppContextManager, engines (X-Ray, Whisper, Loupe, Burner),
-│               LegacyScreenCapture, UpdateController, DebugCapture, Pasteboard
+│               LegacyScreenCapture, UpdateController, Pasteboard
+│               (DebugCapture is debug-build only)
 ├── Models/     PocketProfile (+SlotType, slots, BridgeItem, BurnerItem),
 │               ProfileStore, AppSettings, SettingsStore
 └── Views/      PocketView, AddSlotView, MagnetIcon/MagnetMark,
-                Components/ (FileDragHandle, SlotTypeUI),
+                Components/ (FileDragHandle, SlotTypeUI, DesignTokens, ColorHex),
                 Modules/ (X-Ray, Burner, Bridge, Whisper, Loupe),
                 Slots/ (Snippet, FileDrop, QuickNote, URLStash, Color),
                 Settings/ (General, Profiles, Features, Appearance, Support)
 Resources/Info.plist, AppIcon.icns
 Scripts/      build-app.sh, package-release.sh
+Documents/    PRD.md, PLAN.md, CLAUDE.md (governing docs)
 ```

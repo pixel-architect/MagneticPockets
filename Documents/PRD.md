@@ -8,6 +8,35 @@
 
 ---
 
+## Document status & amendments (2026-12-09)
+
+The shipped app went beyond this brief. Where the sections below conflict,
+**these amendments win**:
+
+- **Monetization — 100% free.** No license keys, no Pro tier, no gating:
+  §3's feature matrix and every Pro reference are superseded. The only paid
+  surface is an optional **Buy Me a Coffee** tip link (Settings → Support and
+  the menu-bar menu; handle `iamrakesh1m`).
+- **Modules — ten, not six.** The six tools in §5 shipped alongside four
+  original slot modules: Snippet, File Drop Zone, Hex Color, Read Later URL,
+  and Quick Note. Scope notes from delivery: Cross-App Bridge is manual
+  collection (no automatic highlight capture); Memory Trigger matches apps
+  only (website/domain matching deferred); the Loupe measures between pinned
+  points; X-Ray falls back to JPEG when WebP encoding is unavailable.
+- **UI — evolved beyond §4.** The drawer is a resizable HUD (300–460pt wide,
+  380pt+ tall, screen-clamped) with Dark HUD / System / Light themes,
+  vertical alignment, a Dynamic-Island-style pill⇄drawer morph, a 2-column
+  module catalog with **one-tap add**, pinned header/footer, adaptive action
+  footers, configurable bezel pill, and accessibility support (Reduce
+  Motion/Transparency, VoiceOver).
+- **Data — two stores plus caches.** `profiles.json` and `settings.json` in
+  Application Support (atomic writes), versioned JSON export/import and a
+  reset action; transient outputs live under
+  `~/Library/Caches/MagneticPockets/`.
+- **Execution — historical.** Section 7's phased plan and all Free/Pro
+  matrices are historical; delivery status, batch records, and remaining
+  external steps live in `PLAN.md`.
+
 ## 1. Executive Summary
 
 **Magnetic Pockets** is a native macOS screen-edge utility that turns the left and/or right screen bezels into spacious, elastic, context-aware drawers. Hovering the cursor against a screen edge pulls out a translucent glass "pocket" containing high-value micro-tools that transform files/text, surface contextual notes automatically, bridge data across apps, measure pixels, convert voice to clean text, and burn temporary scratch files—without stealing keyboard focus from the user's active workspace.
