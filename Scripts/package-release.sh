@@ -35,6 +35,7 @@ rm -f "$DMG"
 STAGE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/mp-release.XXXXXX")
 trap 'rm -rf "$STAGE_DIR"' EXIT
 cp -R "$APP" "$STAGE_DIR/"
+ln -s /Applications "$STAGE_DIR/Applications"
 # Modern API first (hdiutil's legacy syntax is deprecated on current macOS);
 # fall back to hdiutil for older systems.
 if ! diskutil image create from --format UDZO --volumeName "MagneticPockets" "$STAGE_DIR" "$DMG" 2>/dev/null; then
