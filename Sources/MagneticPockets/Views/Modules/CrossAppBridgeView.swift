@@ -330,15 +330,17 @@ struct CrossAppBridgeView: View {
     }
 
     private func appendItem(content: String) {
-        var updated = slot
-        var list = items
-        list.append(BridgeItem(
-            content: content,
-            sourceAppName: NSWorkspace.shared.frontmostApplication?.localizedName
-        ))
-        updated.bridgeItems = list
-        updated.content = "\(list.count) item\(list.count == 1 ? "" : "s")"
-        store.updateSlot(updated, inProfileWithID: profileID)
+        // Routed through the store (not a view snapshot) so multiple async
+        // drop completions can't overwrite each other — dropping several
+        // files at once used to keep only the last one.
+        store.appendBridgeItem(
+            BridgeItem(
+                content: content,
+                sourceAppName: NSWorkspace.shared.frontmostApplication?.localizedName
+            ),
+            toSlotID: slot.id,
+            inProfileWithID: profileID
+        )
         hint = nil
     }
 

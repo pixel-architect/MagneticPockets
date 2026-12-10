@@ -19,9 +19,16 @@ final class SettingsStore {
         let directory = base.appendingPathComponent("MagneticPockets", isDirectory: true)
         fileURL = directory.appendingPathComponent("settings.json")
 
-        if let data = try? Data(contentsOf: fileURL),
-           let decoded = try? JSONDecoder().decode(AppSettings.self, from: data) {
-            settings = decoded
+        // A missing file is the normal first launch; an unreadable one is
+        // logged (never swallowed) so defaults falling back is diagnosable —
+        // mirroring ProfileStore's disk-error rule.
+        guard fileManager.fileExists(atPath: fileURL.path) else { return }
+        do {
+            let data = try Data(contentsOf: fileURL)
+            settings = try JSONDecoder().decode(AppSettings.self, from: data)
+        } catch {
+            Self.logger.error("settings.json unreadable, using defaults: \(error.localizedDescription, privacy: .public)")
+            lastErrorDescription = "settings.json unreadable — defaults restored"
         }
     }
 

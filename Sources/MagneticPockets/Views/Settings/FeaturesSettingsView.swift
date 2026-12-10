@@ -78,7 +78,12 @@ struct FeaturesSettingsView: View {
                     Text("PNG").tag("png")
                 }
 
-                Slider(value: xrayQualityBinding, in: 0.30...0.95, step: 0.05) {
+                Slider(
+                    value: xrayQualityBinding,
+                    in: 0.30...0.95,
+                    step: 0.05,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Smart X-Ray JPEG quality: \(Int((settings.settings.defaultXRayJPEGQuality * 100).rounded()))%")
                 }
 
@@ -94,7 +99,12 @@ struct FeaturesSettingsView: View {
                     }
                 }
 
-                Slider(value: loupeZoomBinding, in: 2...8, step: 1) {
+                Slider(
+                    value: loupeZoomBinding,
+                    in: 2...8,
+                    step: 1,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Screen Loupe default zoom: \(Int(settings.settings.defaultLoupeZoom))×")
                 }
             }
@@ -206,7 +216,7 @@ struct FeaturesSettingsView: View {
     private var xrayQualityBinding: Binding<Double> {
         Binding(
             get: { settings.settings.defaultXRayJPEGQuality },
-            set: { value in settings.update { $0.defaultXRayJPEGQuality = value } }
+            set: { value in settings.update(persist: false) { $0.defaultXRayJPEGQuality = value } }
         )
     }
 
@@ -227,7 +237,7 @@ struct FeaturesSettingsView: View {
     private var loupeZoomBinding: Binding<Double> {
         Binding(
             get: { settings.settings.defaultLoupeZoom },
-            set: { value in settings.update { $0.defaultLoupeZoom = value } }
+            set: { value in settings.update(persist: false) { $0.defaultLoupeZoom = value } }
         )
     }
 

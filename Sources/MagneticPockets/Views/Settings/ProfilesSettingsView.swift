@@ -103,6 +103,7 @@ struct ProfilesSettingsView: View {
             Button("Reset to Defaults", role: .destructive) {
                 controller.settings.resetToDefaults()
                 controller.store.resetToDefaults()
+                controller.context.resync()
                 controller.applyEdges()
                 statusMessage = "Settings and profiles reset to defaults."
             }
@@ -137,7 +138,7 @@ struct ProfilesSettingsView: View {
             } else {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(profile.name)
-                    Text(profile.bundleID ?? "Global fallback profile")
+                    Text(profileSubtitle(profile))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -182,7 +183,10 @@ struct ProfilesSettingsView: View {
                 .buttonStyle(.borderless)
                 .help("Duplicate \(profile.name)")
 
-                if profile.bundleID != nil {
+                // Any profile except THE Global fallback is deletable — a
+                // duplicate of Global has no bundle ID, and it used to be
+                // impossible to remove from this list.
+                if profile.id != controller.store.globalProfile?.id {
                     Button {
                         pendingDelete = profile
                     } label: {
@@ -193,6 +197,18 @@ struct ProfilesSettingsView: View {
                 }
             }
         }
+    }
+
+    /// Row subtitle: bundle ID for app profiles; the Global fallback itself
+    /// is labelled as such, while bundle-less duplicates read as custom
+    /// (they never auto-trigger and are only reachable by manual switch).
+    private func profileSubtitle(_ profile: PocketProfile) -> String {
+        if let bundleID = profile.bundleID {
+            return bundleID
+        }
+        return profile.id == controller.store.globalProfile?.id
+            ? "Global fallback profile"
+            : "Custom profile — manual selection only"
     }
 
     private func commitRename(_ profile: PocketProfile) {
@@ -235,7 +251,13 @@ struct ProfilesSettingsView: View {
             appPath: url.path,
             slots: []
         )
+        // `addProfile` silently ignores an app that already has a profile —
+        // surface that instead of the button appearing to do nothing.
+        let alreadyAdded = controller.store.profiles.contains { $0.bundleID == bundleID }
         controller.store.addProfile(profile)
+        statusMessage = alreadyAdded
+            ? "A profile for \(displayName) already exists — nothing was added."
+            : "Added profile for \(displayName)."
     }
 
     // MARK: - JSON Export / Import
@@ -282,11 +304,14 @@ struct ProfilesSettingsView: View {
             if let backup = try? decoder.decode(MagneticPocketsBackup.self, from: data) {
                 controller.settings.replaceAll(with: backup.settings)
                 controller.store.replaceAll(with: backup.profiles)
+                controller.context.resync()
                 controller.applyEdges()
                 statusMessage = "Imported \(backup.profiles.count) profiles and settings."
             } else {
                 let profilesOnly = try decoder.decode([PocketProfile].self, from: data)
                 controller.store.replaceAll(with: profilesOnly)
+                controller.context.resync()
+                controller.applyEdges()
                 statusMessage = "Imported \(profilesOnly.count) profiles."
             }
         } catch {

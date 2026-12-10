@@ -36,6 +36,7 @@ struct SmartXRayView: View {
     @State private var textResult: SmartXRayEngine.TextResult?
 
     @State private var copiedFlash = false
+    @State private var actionHint: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -68,6 +69,14 @@ struct SmartXRayView: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }
+            }
+
+            if let actionHint {
+                Text(actionHint)
+                    .font(.system(size: 9))
+                    .foregroundStyle(Color.primary.opacity(0.75))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
         }
@@ -363,11 +372,18 @@ struct SmartXRayView: View {
     // MARK: - Actions
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        guard
-            let provider = providers.first(where: {
-                $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
-            })
-        else { return false }
+        let candidates = providers.filter {
+            $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+        }
+        guard let provider = candidates.first else { return false }
+
+        // The card transforms one input at a time; say so instead of
+        // silently ignoring the rest of a multi-file drop.
+        if candidates.count > 1 {
+            actionHint = "Dropped \(candidates.count) files — transforming the first."
+        } else {
+            actionHint = nil
+        }
 
         provider.loadObject(ofClass: NSURL.self) { object, _ in
             guard let url = object as? URL, url.isFileURL else { return }
@@ -408,6 +424,7 @@ struct SmartXRayView: View {
             input = .failure("No text found on the clipboard.")
             return
         }
+        actionHint = nil
         input = .text(trimmed)
         textMode = .clean
         runText(trimmed)
@@ -445,6 +462,7 @@ struct SmartXRayView: View {
         imageResult = nil
         pdfResult = nil
         textResult = nil
+        actionHint = nil
     }
 
     private func flashCopied() {
@@ -477,12 +495,16 @@ struct SmartXRayView: View {
         panel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "-pages.pdf"
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let destination = panel.url else { return }
-        _ = SmartXRayEngine.savePDFPages(
+        if SmartXRayEngine.savePDFPages(
             at: url,
             mode: pdfRangeMode,
             custom: pdfCustomRange,
             to: destination
-        )
+        ) {
+            actionHint = "Saved \(destination.lastPathComponent)."
+        } else {
+            actionHint = "Couldn't write the pages PDF — check the destination folder."
+        }
     }
 
     private func byteString(_ bytes: Int64) -> String {

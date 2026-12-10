@@ -45,6 +45,7 @@ struct AddSlotView: View {
             HStack(spacing: 6) {
                 if step == .form {
                     Button {
+                        instance.setTextEditingActive(false)
                         withAnimation(.easeInOut(duration: 0.15)) {
                             step = .chooseType
                         }
@@ -86,10 +87,10 @@ struct AddSlotView: View {
 
             Spacer(minLength: 0)
         }
-        .onAppear {
-            instance.setTextEditingActive(true)
-        }
         .onDisappear {
+            // Safety net: never leave key focus claimed when the flow goes
+            // away (drawer collapse, profile switch). The flag is only ever
+            // set while the content form is up, so this is usually a no-op.
             instance.setTextEditingActive(false)
         }
     }
@@ -168,6 +169,10 @@ struct AddSlotView: View {
         if needsContentForm(type) {
             selectedType = type
             content = ""
+            // The form is the only part of this flow with a text editor, so
+            // key focus is claimed exactly here — never for the module grid,
+            // where clicks must not move keyboard focus into the pocket.
+            instance.setTextEditingActive(true)
             withAnimation(.easeInOut(duration: 0.15)) {
                 step = .form
             }

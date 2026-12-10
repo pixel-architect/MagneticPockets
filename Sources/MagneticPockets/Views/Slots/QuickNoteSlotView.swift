@@ -55,6 +55,14 @@ struct QuickNoteSlotView: View {
                     .foregroundStyle(.tint)
                 }
             }
+            .onChange(of: instance.isExpanded) { _, expanded in
+                // Retracting mid-edit commits and closes the editor (matches
+                // Whisper's stop-on-collapse) so an invisible editor never
+                // keeps swallowing keystrokes while the drawer looks closed.
+                if !expanded {
+                    finishEditing()
+                }
+            }
         } else {
             Button(action: beginEditing) {
                 HStack(spacing: 10) {

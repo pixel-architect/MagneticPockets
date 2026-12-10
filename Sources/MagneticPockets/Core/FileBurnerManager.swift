@@ -194,9 +194,19 @@ final class FileBurnerManager {
         else { return }
 
         Task {
-            try? await Task.sleep(for: .seconds(1.2))
+            try? await Task.sleep(for: .seconds(burnAfterDragDelay(for: item)))
             burn(itemID: itemID, slotID: slotID, profileID: profileID)
         }
+    }
+
+    /// Receivers may still be reading the copy when the drag completes. Give
+    /// large files proportionally more headroom (≈1s per MB, bounded) instead
+    /// of cutting a long Finder copy off at the flat 1.2s.
+    private func burnAfterDragDelay(for item: BurnerItem) -> TimeInterval {
+        let bytes =
+            (try? FileManager.default.attributesOfItem(atPath: item.filePath)[.size] as? Int64)
+            ?? 0
+        return min(30, max(1.2, Double(bytes) / 1_000_000))
     }
 
     // MARK: - Expiry sweep

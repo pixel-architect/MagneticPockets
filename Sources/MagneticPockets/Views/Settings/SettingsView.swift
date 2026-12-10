@@ -62,38 +62,42 @@ struct GeneralSettingsView: View {
         )
     }
 
+    // Continuous sliders update in memory (persist: false) while dragged and
+    // save once on release — the same single-atomic-write pattern the drawer
+    // size sliders already used. Without this, every slider tick encoded and
+    // rewrote settings.json.
     private var hoverDelayBinding: Binding<Double> {
         Binding(
             get: { settings.settings.hoverDelay },
-            set: { value in settings.update { $0.hoverDelay = value } }
+            set: { value in settings.update(persist: false) { $0.hoverDelay = value } }
         )
     }
 
     private var autoHideBinding: Binding<Double> {
         Binding(
             get: { settings.settings.autoHideDelay },
-            set: { value in settings.update { $0.autoHideDelay = value } }
+            set: { value in settings.update(persist: false) { $0.autoHideDelay = value } }
         )
     }
 
     private var triggerMarginBinding: Binding<Double> {
         Binding(
             get: { settings.settings.edgeTriggerMargin },
-            set: { value in settings.update { $0.edgeTriggerMargin = value } }
+            set: { value in settings.update(persist: false) { $0.edgeTriggerMargin = value } }
         )
     }
 
     private var retractMarginBinding: Binding<Double> {
         Binding(
             get: { settings.settings.retractMargin },
-            set: { value in settings.update { $0.retractMargin = value } }
+            set: { value in settings.update(persist: false) { $0.retractMargin = value } }
         )
     }
 
     private var autoPeekDurationBinding: Binding<Double> {
         Binding(
             get: { settings.settings.autoPeekDuration },
-            set: { value in settings.update { $0.autoPeekDuration = value } }
+            set: { value in settings.update(persist: false) { $0.autoPeekDuration = value } }
         )
     }
 
@@ -181,23 +185,48 @@ struct GeneralSettingsView: View {
             }
 
             Section("Hover & Motion") {
-                Slider(value: hoverDelayBinding, in: 0.1...0.5, step: 0.01) {
+                Slider(
+                    value: hoverDelayBinding,
+                    in: 0.1...0.5,
+                    step: 0.01,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Hover delay: \(Int(settings.settings.hoverDelay * 1000)) ms")
                 }
 
-                Slider(value: autoHideBinding, in: 0.15...1.0, step: 0.05) {
+                Slider(
+                    value: autoHideBinding,
+                    in: 0.15...1.0,
+                    step: 0.05,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Auto-hide delay: \(Int(settings.settings.autoHideDelay * 1000)) ms")
                 }
 
-                Slider(value: triggerMarginBinding, in: 2...10, step: 1) {
+                Slider(
+                    value: triggerMarginBinding,
+                    in: 2...10,
+                    step: 1,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Edge trigger strip: \(Int(settings.settings.edgeTriggerMargin)) pt")
                 }
 
-                Slider(value: retractMarginBinding, in: 12...48, step: 2) {
+                Slider(
+                    value: retractMarginBinding,
+                    in: 12...48,
+                    step: 2,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Retract margin: \(Int(settings.settings.retractMargin)) pt")
                 }
 
-                Slider(value: autoPeekDurationBinding, in: 2...8, step: 0.5) {
+                Slider(
+                    value: autoPeekDurationBinding,
+                    in: 2...8,
+                    step: 0.5,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Memory Trigger peek: \(String(format: "%.1fs", settings.settings.autoPeekDuration))")
                 }
 
@@ -275,7 +304,7 @@ struct AppearanceSettingsView: View {
     private var glassBinding: Binding<Double> {
         Binding(
             get: { settings.settings.glassLevel },
-            set: { value in settings.update { $0.glassLevel = value } }
+            set: { value in settings.update(persist: false) { $0.glassLevel = value } }
         )
     }
 
@@ -292,14 +321,14 @@ struct AppearanceSettingsView: View {
     private var peekWidthBinding: Binding<Double> {
         Binding(
             get: { settings.settings.peekPillWidth },
-            set: { value in settings.update { $0.peekPillWidth = value } }
+            set: { value in settings.update(persist: false) { $0.peekPillWidth = value } }
         )
     }
 
     private var peekHeightBinding: Binding<Double> {
         Binding(
             get: { settings.settings.peekPillHeight },
-            set: { value in settings.update { $0.peekPillHeight = value } }
+            set: { value in settings.update(persist: false) { $0.peekPillHeight = value } }
         )
     }
 
@@ -330,7 +359,11 @@ struct AppearanceSettingsView: View {
             }
 
             Section("Glass") {
-                Slider(value: glassBinding, in: 0...1) {
+                Slider(
+                    value: glassBinding,
+                    in: 0...1,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Thickness")
                 }
                 Text("Thin → ultra-thin · Thick → regular material")
@@ -340,11 +373,21 @@ struct AppearanceSettingsView: View {
 
             Section("Collapsed Bezel Pill") {
                 Toggle("Show bezel pill when collapsed", isOn: peekBinding)
-                Slider(value: peekWidthBinding, in: 6...12, step: 1) {
+                Slider(
+                    value: peekWidthBinding,
+                    in: 6...12,
+                    step: 1,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Pill width: \(Int(settings.settings.peekPillWidth)) pt")
                 }
                 .disabled(!settings.settings.peekTabVisible)
-                Slider(value: peekHeightBinding, in: 60...180, step: 4) {
+                Slider(
+                    value: peekHeightBinding,
+                    in: 60...180,
+                    step: 4,
+                    onEditingChanged: { if !$0 { settings.save() } }
+                ) {
                     Text("Pill height: \(Int(settings.settings.peekPillHeight)) pt")
                 }
                 .disabled(!settings.settings.peekTabVisible)

@@ -20,7 +20,6 @@ final class AppContextManager {
 
     private(set) var activeProfileID: UUID?
     private(set) var activeAppName: String?
-    private(set) var overrideProfileID: UUID?
     private(set) var triggerSource: TriggerSource = .globalFallback
 
     /// Memory Trigger: fired when an app activates a non-Global profile that
@@ -33,9 +32,15 @@ final class AppContextManager {
     private let logger = Logger(subsystem: "com.magneticpockets.app", category: "AppContext")
 
     /// Resolved live from the store so slot edits reflect immediately.
+    /// An ID that no longer resolves (bulk import / reset recreated the
+    /// profiles with fresh IDs) falls back to the Global profile instead of
+    /// dangling as nil.
     var activeProfile: PocketProfile? {
-        guard let activeProfileID else { return store.globalProfile }
-        return store.profiles.first { $0.id == activeProfileID }
+        guard let activeProfileID,
+              let match = store.profiles.first(where: { $0.id == activeProfileID }) else {
+            return store.globalProfile
+        }
+        return match
     }
 
     init(store: ProfileStore, settings: SettingsStore) {
@@ -71,10 +76,22 @@ final class AppContextManager {
 
     /// Manual override from the in-pocket profile switcher (all tiers).
     func selectProfile(_ profile: PocketProfile) {
-        overrideProfileID = profile.id
         activeProfileID = profile.id
         triggerSource = .manual(profile.name)
         logger.debug("Manual profile override set")
+    }
+
+    /// Re-resolves the active profile after a bulk store change (JSON
+    /// import, reset to defaults) that may have replaced every profile ID.
+    /// Keeps the header badge and active slot list coherent instead of
+    /// dangling on a stale ID until the next app activation.
+    func resync() {
+        if let activeProfileID,
+           store.profiles.contains(where: { $0.id == activeProfileID }) {
+            return
+        }
+        activeProfileID = store.globalProfile?.id
+        triggerSource = .globalFallback
     }
 
     // MARK: - Activation handling
@@ -103,6 +120,5 @@ final class AppContextManager {
             activeProfileID = store.globalProfile?.id
             triggerSource = .globalFallback
         }
-        overrideProfileID = nil
     }
 }

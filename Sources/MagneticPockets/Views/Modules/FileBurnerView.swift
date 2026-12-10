@@ -197,6 +197,9 @@ struct FileBurnerView: View {
         let burner = burner
         let slotID = slot.id
         let profileID = profileID
+        // Cleared once per drop; completions only ever SET it, so a failure
+        // notice can't be erased by a sibling file that copied fine.
+        rejectHint = nil
 
         for provider in candidates {
             provider.loadObject(ofClass: NSURL.self) { object, _ in
@@ -205,8 +208,6 @@ struct FileBurnerView: View {
                     let outcome = burner.importFiles([url], intoSlot: slotID, inProfileWithID: profileID)
                     if outcome.rejected > 0 {
                         rejectHint = "Couldn't copy that file."
-                    } else {
-                        rejectHint = nil
                     }
                 }
             }

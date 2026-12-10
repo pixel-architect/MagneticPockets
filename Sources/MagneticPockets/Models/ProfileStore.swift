@@ -174,6 +174,25 @@ final class ProfileStore {
         save()
     }
 
+    /// Appends one item to a Cross-App Bridge slot. Runs against the
+    /// store's current state (not a view snapshot) so several async drop
+    /// completions arriving in any order can't overwrite each other —
+    /// the same guarantee `appendFilePaths` gives the FileDrop shelf.
+    func appendBridgeItem(_ item: BridgeItem, toSlotID slotID: UUID, inProfileWithID profileID: UUID) {
+        guard
+            let profileIndex = profiles.firstIndex(where: { $0.id == profileID }),
+            let slotIndex = profiles[profileIndex].slots.firstIndex(where: { $0.id == slotID })
+        else { return }
+
+        var slot = profiles[profileIndex].slots[slotIndex]
+        var items = slot.bridgeItems ?? []
+        items.append(item)
+        slot.bridgeItems = items
+        slot.content = "\(items.count) item\(items.count == 1 ? "" : "s")"
+        profiles[profileIndex].slots[slotIndex] = slot
+        save()
+    }
+
     func moveSlot(id slotID: UUID, by offset: Int, inProfileWithID profileID: UUID) {
         guard
             let profileIndex = profiles.firstIndex(where: { $0.id == profileID }),
@@ -207,13 +226,34 @@ final class ProfileStore {
                 Self.logger.info("Loaded \(self.profiles.count) profiles from disk")
                 return
             } catch {
+                // Keep the unreadable file aside before reseeding so the
+                // user's data is never silently destroyed by a decode error
+                // (the reseed below overwrites profiles.json on its next save).
+                quarantineUnreadableFile()
                 Self.logger.error("profiles.json unreadable, reseeding defaults: \(error.localizedDescription, privacy: .public)")
-                lastErrorDescription = "profiles.json unreadable — defaults reseeded"
+                lastErrorDescription = "profiles.json unreadable — a copy was preserved next to it, defaults reseeded"
             }
         }
 
         profiles = Self.seedProfiles()
         save()
+    }
+
+    /// Copies a profiles.json that failed to decode to
+    /// `profiles.json.corrupt-<timestamp>` next to itself (recovery aid).
+    private func quarantineUnreadableFile() {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        let stamp = ISO8601DateFormatter()
+            .string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let quarantineURL = fileURL.deletingLastPathComponent()
+            .appendingPathComponent("profiles.json.corrupt-\(stamp)")
+        do {
+            try FileManager.default.copyItem(at: fileURL, to: quarantineURL)
+            Self.logger.notice("Preserved unreadable profiles.json as \(quarantineURL.lastPathComponent, privacy: .public)")
+        } catch {
+            Self.logger.error("Could not preserve the unreadable profiles.json: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func save() {

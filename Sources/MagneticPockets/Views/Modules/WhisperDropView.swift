@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Whisper Drop card (roadmap Phase 4, PRD §5.5): record a short voice note,
+/// Whisper Drop card (roadmap Phase 4, PRD §5.5): record a voice note,
 /// watch the live transcript, edit it, then Copy / Drag Text / Save to Slot.
-/// Free: 20-second clips, 3 per day. Pro: unlimited + style presets.
+/// The app is free — unlimited clips and all style presets.
 struct WhisperDropView: View {
     let slot: PocketSlot
     let profileID: UUID
@@ -114,15 +114,28 @@ struct WhisperDropView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: engine.status) { _, newStatus in
-            if newStatus == .finished,
-               let saved = PocketController.shared.settings?.settings.defaultWhisperPreset,
-               let preset = WhisperDropEngine.Preset(rawValue: saved) {
-                engine.applyPreset(preset)
+        .onChange(of: engine.status) { oldStatus, newStatus in
+            // Style the transcript once, when a FRESH recording session
+            // really ends. "Keep Transcript" (failed → finished) must not
+            // re-shape already-formatted text, and a continued session
+            // (Record Again) must not re-bullet the merged transcript.
+            if newStatus == .finished {
+                if oldStatus == .recording,
+                   engine.lastSessionWasFresh,
+                   let saved = PocketController.shared.settings?.settings.defaultWhisperPreset,
+                   let preset = WhisperDropEngine.Preset(rawValue: saved) {
+                    engine.applyPreset(preset)
+                }
+                refreshDragFile()
             }
         }
         .onChange(of: engine.transcript) { _, _ in
-            refreshDragFile()
+            // While recording, partial results rewrite the transcript several
+            // times a second — the drag file is only needed once the user can
+            // actually drag (finished), so write it then, not on every partial.
+            if engine.status == .finished {
+                refreshDragFile()
+            }
         }
         .onChange(of: instance.isExpanded) { _, expanded in
             if !expanded && engine.isRecording {

@@ -41,16 +41,17 @@ final class WhisperDropEngine {
         }
     }
 
-    /// Live engine for recognition callbacks (safe to reference from any
-    /// queue inside a MainActor task).
-    static weak var active: WhisperDropEngine?
-
     private static let logger = Logger(subsystem: "com.magneticpockets.app", category: "WhisperDrop")
 
     private(set) var status: Status = .idle
     /// Editable live transcript. Grows continuously while recording.
     var transcript = ""
     private(set) var recordingStartedAt: Date?
+    /// True when the current/last session started fresh (`start()`), false
+    /// when it continued an existing transcript (`continueRecording()`).
+    /// Views use it to apply the default style preset exactly once, on a
+    /// fresh session's first Stop.
+    private(set) var lastSessionWasFresh = true
 
     private var audioEngine: AVAudioEngine?
     private var recognizer: SFSpeechRecognizer?
@@ -84,6 +85,15 @@ final class WhisperDropEngine {
         }
     }
 
+    /// Weak, Sendable handoff for the recognizer's callback (delivered off
+    /// the main actor) to reach the engine that owns the task. The property
+    /// is only ever read inside `Task { @MainActor in … }`. A process-global
+    /// "active engine" static used to route callbacks instead — which fed
+    /// one pocket's dictation into another engine when two cards were live.
+    private final class EngineBox: @unchecked Sendable {
+        weak var engine: WhisperDropEngine?
+    }
+
     init() {}
 
     // MARK: - Limits
@@ -111,11 +121,7 @@ final class WhisperDropEngine {
 
     private func startSession(fresh: Bool) {
         guard status != .recording else { return }
-        // Register here (not in init) — `@State` default expressions run on
-        // every view init, so init-registration would target throwaway
-        // instances.
-        Self.active = self
-
+        lastSessionWasFresh = fresh
         if fresh {
             transcript = ""
             committedText = ""
@@ -243,13 +249,15 @@ final class WhisperDropEngine {
         }
         requestBox?.set(request)
 
+        let box = EngineBox()
+        box.engine = self
         recognitionTask = recognizer.recognitionTask(with: request) { result, error in
             let partial = result?.bestTranscription.formattedString
             let isFinal = result?.isFinal ?? false
             let failed = error != nil
             let message = error?.localizedDescription
             Task { @MainActor in
-                WhisperDropEngine.active?.handleSegmentUpdate(
+                box.engine?.handleSegmentUpdate(
                     partial: partial,
                     isFinal: isFinal,
                     failed: failed,

@@ -90,8 +90,8 @@ final class PocketController {
         }
     }
 
-    /// Creates/destroys instances to match the configured edges. `both` is
-    /// Pro-gated: without Pro, only the right edge is used.
+    /// Creates/destroys instances to match the configured edges (the app is
+    /// free — every edge choice, including `both`, is available to all).
     func applyEdges() {
         let desired: [PocketEdge]
         switch settings.settings.edge {

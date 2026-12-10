@@ -21,14 +21,19 @@ final class ScreenLoupeEngine {
     private(set) var pointA: NSPoint?
     private(set) var pointB: NSPoint?
 
-    /// The live engine for global mouse-monitor callbacks.
-    static weak var active: ScreenLoupeEngine?
-
     private static let logger = Logger(subsystem: "com.magneticpockets.app", category: "ScreenLoupe")
     private static let captureSizePoints: CGFloat = 48
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
+
+    /// Weak, Sendable handoff for the event-monitor callbacks to reach the
+    /// engine that installed them (its own mouse updates, not a shared
+    /// process-global "active" engine — two loupe cards used to fight over
+    /// one static, freezing the first card's canvas).
+    private final class EngineBox: @unchecked Sendable {
+        weak var engine: ScreenLoupeEngine?
+    }
 
     init() {}
 
@@ -77,9 +82,6 @@ final class ScreenLoupeEngine {
             return
         }
 
-        // Register the live instance here (not in init: `@State` default
-        // expressions run on every view init).
-        Self.active = self
         isRunning = true
         installMonitors()
         update(at: NSEvent.mouseLocation)
@@ -121,14 +123,16 @@ final class ScreenLoupeEngine {
 
     private func installMonitors() {
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        let box = EngineBox()
+        box.engine = self
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { _ in
             MainActor.assumeIsolated {
-                ScreenLoupeEngine.active?.update(at: NSEvent.mouseLocation)
+                box.engine?.update(at: NSEvent.mouseLocation)
             }
         }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { event in
             MainActor.assumeIsolated {
-                ScreenLoupeEngine.active?.update(at: NSEvent.mouseLocation)
+                box.engine?.update(at: NSEvent.mouseLocation)
             }
             return event
         }

@@ -97,6 +97,8 @@ final class PocketInstance {
 
     func stop() {
         cancelTimers()
+        autoPeekWorkItem?.cancel()
+        autoPeekWorkItem = nil
         isLoupePinned = false
         panel?.orderOut(nil)
         panel = nil
@@ -148,7 +150,20 @@ final class PocketInstance {
             panel?.makeKey()
             log("text editing session started (panel key for input)")
         } else {
-            log("text editing session ended")
+            // Return key status so the frontmost app's window regains
+            // keyboard focus the moment the session ends (zero-focus-theft
+            // invariant, claude.md §1). NSWindow has no public "resign key"
+            // call — deactivating is the documented trigger for key
+            // resignation, and for this never-active accessory app it is a
+            // no-op unless one of our panels currently holds key status.
+            // Skipped when our own Settings window is active so focus is
+            // never yanked away from it.
+            if let panel, panel.isKeyWindow, !NSApp.isActive {
+                NSApp.deactivate()
+                log("text editing session ended (key returned to the active app)")
+            } else {
+                log("text editing session ended")
+            }
         }
     }
 

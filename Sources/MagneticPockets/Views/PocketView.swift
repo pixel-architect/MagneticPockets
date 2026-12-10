@@ -348,7 +348,7 @@ struct PocketView: View {
                         slotType: slot.type,
                         index: index,
                         count: profile.slots.count,
-                        copyText: slot.content.isEmpty ? nil : slot.content,
+                        copyText: copyableText(for: slot),
                         copyLabel: slot.title,
                         onMove: { offset in
                             store.moveSlot(id: slot.id, by: offset, inProfileWithID: profile.id)
@@ -373,6 +373,18 @@ struct PocketView: View {
                         .padding(.top, 2)
                 }
             }
+        }
+    }
+
+    /// Text the generic Copy footer may copy. Bridge and Burner slots store
+    /// a placeholder count ("3 items") in `content` — their own buttons
+    /// handle copying properly, so the generic Copy is disabled there.
+    private func copyableText(for slot: PocketSlot) -> String? {
+        switch slot.type {
+        case .crossAppBridge, .fileBurner:
+            return nil
+        default:
+            return slot.content.isEmpty ? nil : slot.content
         }
     }
 
@@ -457,8 +469,8 @@ struct PocketView: View {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(
                                 isSelected
-                                    ? Color.white.opacity(0.14)
-                                    : (isHovered ? Color.white.opacity(0.07) : Color.clear)
+                                    ? Color.primary.opacity(0.14)
+                                    : (isHovered ? Color.primary.opacity(0.07) : Color.clear)
                             )
                     )
                     .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -523,7 +535,7 @@ struct PocketView: View {
             if let footerStatus {
                 Label(footerStatus, systemImage: "checkmark.circle.fill")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.92))
+                    .foregroundStyle(Color.primary.opacity(0.92))
                     .lineLimit(1)
                     .transition(.opacity)
             } else {
@@ -539,14 +551,14 @@ struct PocketView: View {
                 Label("\(activeBurnerCount)", systemImage: "flame.fill")
                     .font(.system(size: 10, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(Color.white.opacity(0.82))
+                    .foregroundStyle(Color.primary.opacity(0.82))
                     .help("\(activeBurnerCount) active burner file\(activeBurnerCount == 1 ? "" : "s")")
             }
 
             if instance.isPinned {
                 Label("Pinned", systemImage: "pin.fill")
                     .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.88))
+                    .foregroundStyle(Color.primary.opacity(0.88))
             }
         }
     }
