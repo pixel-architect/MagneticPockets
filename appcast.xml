@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>MagneticPockets</title>
+        <item>
+            <title>0.1.0</title>
+            <pubDate>Thu, 10 Dec 2026 05:54:48 +0530</pubDate>
+            <sparkle:version>1</sparkle:version>
+            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/pixel-architect/MagneticPockets/releases/download/v0.1.0/MagneticPockets-0.1.0.dmg" length="2136576" type="application/octet-stream" sparkle:edSignature="r4YXemY28go/zOQDZQOLo3TQUJ2V56yGjP5KeJcMIneKyPjFrKBc2FYPc/CfCXqyWdO6OavfQUa3aetO7I7yAQ=="/>
+        </item>
+    </channel>
+</rss>

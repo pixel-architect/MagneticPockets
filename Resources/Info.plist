@@ -40,8 +40,8 @@
 	<!-- Sparkle (Phase 6). Replace both placeholders when the release feed
 	     and EdDSA signing keys exist (see Scripts/package-release.sh). -->
 	<key>SUFeedURL</key>
-	<string>https://magneticpockets.example.com/appcast.xml</string>
+	<string>https://raw.githubusercontent.com/pixel-architect/MagneticPockets/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>REPLACE_WITH_YOUR_EDDSA_PUBLIC_KEY</string>
+	<string>e8+6/I7DgIhvLVCRo6Htpa7kBGIfxSYu5XKqKayybiI=</string>
 </dict>
 </plist>
