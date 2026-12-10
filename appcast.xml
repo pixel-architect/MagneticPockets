@@ -3,6 +3,15 @@
     <channel>
         <title>MagneticPockets</title>
         <item>
+            <title>0.1.1</title>
+            <pubDate>Thu, 10 Dec 2026 06:18:43 +0530</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/pixel-architect/MagneticPockets/releases/download/v0.1.1/MagneticPockets-0.1.1.dmg" length="2140160" type="application/octet-stream" sparkle:edSignature="tXnSq/6WuxRi9vIJpjs2azdLGROn1F5E5xlqmWmNS2tnHUfXYrHzPF4jCJmM0Muuem6XelhFUFGEF/kFMaruBQ=="/>
+        </item>
+        <item>
             <title>0.1.0</title>
             <pubDate>Thu, 10 Dec 2026 05:54:48 +0530</pubDate>
             <sparkle:version>1</sparkle:version>
