@@ -138,12 +138,28 @@ struct WhisperDropView: View {
             }
         }
         .onChange(of: instance.isExpanded) { _, expanded in
-            if !expanded && engine.isRecording {
+            if !expanded {
+                // Stops recording AND cancels a pending permission request so
+                // no mic session outlives the visible card.
                 engine.stop()
+                // Invariant: a retracted drawer never holds key focus. If the
+                // transcript editor had it, release it — a hidden editor
+                // would otherwise keep swallowing keystrokes until the user
+                // clicks some other app's window.
+                transcriptFocused = false
+                instance.setTextEditingActive(false)
             }
         }
         .onDisappear {
             engine.stop()
+            // Never leave key focus claimed when the card goes away (profile
+            // or mode switch recreates the scroll content). Guarded by our
+            // own FocusState so a sibling card's editing session is never
+            // interrupted.
+            if transcriptFocused {
+                transcriptFocused = false
+                instance.setTextEditingActive(false)
+            }
         }
     }
 

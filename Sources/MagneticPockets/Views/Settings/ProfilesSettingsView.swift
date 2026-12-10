@@ -302,6 +302,12 @@ struct ProfilesSettingsView: View {
         do {
             let data = try Data(contentsOf: url)
             if let backup = try? decoder.decode(MagneticPocketsBackup.self, from: data) {
+                // Validate BEFORE replacing anything: a profile-less backup
+                // must not leave settings swapped while profiles stay put.
+                guard !backup.profiles.isEmpty else {
+                    statusMessage = "That backup contains no profiles — nothing was imported."
+                    return
+                }
                 controller.settings.replaceAll(with: backup.settings)
                 controller.store.replaceAll(with: backup.profiles)
                 controller.context.resync()
@@ -309,6 +315,10 @@ struct ProfilesSettingsView: View {
                 statusMessage = "Imported \(backup.profiles.count) profiles and settings."
             } else {
                 let profilesOnly = try decoder.decode([PocketProfile].self, from: data)
+                guard !profilesOnly.isEmpty else {
+                    statusMessage = "That file contains no profiles — nothing was imported."
+                    return
+                }
                 controller.store.replaceAll(with: profilesOnly)
                 controller.context.resync()
                 controller.applyEdges()

@@ -87,6 +87,15 @@ struct AddSlotView: View {
 
             Spacer(minLength: 0)
         }
+        .onChange(of: instance.isExpanded) { _, expanded in
+            guard !expanded else { return }
+            // Retract while the flow is up: never leave a hidden text field
+            // holding key focus (the same retract invariant as Quick Note
+            // and Whisper). The form state itself is preserved so the draft
+            // is still there when the drawer comes back.
+            contentFocused = false
+            instance.setTextEditingActive(false)
+        }
         .onDisappear {
             // Safety net: never leave key focus claimed when the flow goes
             // away (drawer collapse, profile switch). The flag is only ever

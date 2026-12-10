@@ -25,16 +25,6 @@ final class PocketInstance {
     /// the single exception to the zero-focus-theft invariant (PRD §7).
     private(set) var wantsKeyFocus = false
 
-    private enum Metrics {
-        /// Clean, unmistakable 8pt bezel tab when collapsed (PRD §4.1).
-        static let peekWidth: CGFloat = 8
-        /// Height of the collapsed bezel pill in PocketView.
-        static let peekPillHeight: CGFloat = 112
-        static let edgeTriggerMargin: CGFloat = 3
-        static let retractMargin: CGFloat = 24
-        static let slideDuration: TimeInterval = 0.24
-    }
-
     /// Drawer width bounds (PRD §4.1): configurable 300–460pt.
     private enum SizeBounds {
         static let minWidth: CGFloat = 300
@@ -243,6 +233,10 @@ final class PocketInstance {
         screen = newScreen
         guard let panel, let newScreen = screen else { return }
         cancelTimers()
+        // A timed auto-peek scheduled for the OLD display must not fire and
+        // retract the freshly re-anchored drawer.
+        autoPeekWorkItem?.cancel()
+        autoPeekWorkItem = nil
         // Re-anchor immediately (no animation): the old display may be gone.
         let target = expandedFrame(on: newScreen)
         panel.setFrame(target, display: true)
@@ -274,12 +268,14 @@ final class PocketInstance {
     }
 
     /// Live resize from the drag handles; frames update without animation so
-    /// the drawer tracks the pointer 1:1.
+    /// the drawer tracks the pointer 1:1. Handles are only mounted while the
+    /// drawer is expanded, and a collapsed panel rests at `expandedFrame`
+    /// anyway (the SwiftUI layer clips its content down to the bezel pill),
+    /// so the drawer frame is the target in every reachable state.
     func resizeLive(to size: NSSize) {
         liveSize = clampedSize(width: size.width, height: size.height)
         guard let panel, let screen else { return }
-        let target = isExpanded ? expandedFrame(on: screen) : peekFrame(on: screen)
-        panel.setFrame(target, display: true)
+        panel.setFrame(expandedFrame(on: screen), display: true)
     }
 
     /// Persists the size after the drag ends (single atomic write).
@@ -291,8 +287,7 @@ final class PocketInstance {
         }
         self.liveSize = nil
         guard let panel, let screen else { return }
-        let target = isExpanded ? expandedFrame(on: screen) : peekFrame(on: screen)
-        panel.setFrame(target, display: true)
+        panel.setFrame(expandedFrame(on: screen), display: true)
     }
 
     private func verticalOrigin(on screen: NSScreen) -> CGFloat {
@@ -316,21 +311,9 @@ final class PocketInstance {
         return NSRect(x: x, y: verticalOrigin(on: screen), width: size.width, height: size.height)
     }
 
-    private func peekFrame(on screen: NSScreen) -> NSRect {
-        let size = drawerSize
-        let x: CGFloat
-        switch edge {
-        case .right:
-            x = settings.settings.peekTabVisible
-                ? screen.frame.maxX - Metrics.peekWidth
-                : screen.frame.maxX
-        case .left:
-            x = settings.settings.peekTabVisible
-                ? screen.frame.minX - size.width + Metrics.peekWidth
-                : screen.frame.minX - size.width
-        }
-        return NSRect(x: x, y: verticalOrigin(on: screen), width: size.width, height: size.height)
-    }
+    // NOTE: there is deliberately no separate "peek frame" — the collapsed
+    // panel keeps the expanded frame and `PocketView` morphs/clips its
+    // SwiftUI content down to the bezel pill, so both states share geometry.
 
     // MARK: - Mouse tracking
 

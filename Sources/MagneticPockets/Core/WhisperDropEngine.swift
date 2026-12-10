@@ -59,6 +59,11 @@ final class WhisperDropEngine {
     private var requestBox: RequestBox?
     private var restartWorkItem: DispatchWorkItem?
     private var isStopping = false
+    /// Session-generation token. The permission Task captures it; if the
+    /// session is cancelled while awaiting permission (card destroyed,
+    /// drawer retracted), the token no longer matches and the detached Task
+    /// returns instead of starting the microphone with no UI attached.
+    private var sessionToken = 0
 
     /// Full text from completed recognition segments.
     private var committedText = ""
@@ -120,7 +125,11 @@ final class WhisperDropEngine {
     }
 
     private func startSession(fresh: Bool) {
-        guard status != .recording else { return }
+        // `.requestingPermission` is guarded too: the async gap below means a
+        // second trigger would otherwise race two permission Tasks into two
+        // `beginRecording()` calls — and the second `installTap` on the
+        // shared input node would crash (see beginRecording).
+        guard status != .recording, status != .requestingPermission else { return }
         lastSessionWasFresh = fresh
         if fresh {
             transcript = ""
@@ -136,9 +145,12 @@ final class WhisperDropEngine {
         consecutiveRestarts = 0
         isStopping = false
         status = .requestingPermission
+        sessionToken &+= 1
+        let token = sessionToken
 
         Task {
             let speechStatus = await Self.requestSpeechAuthorization()
+            guard token == sessionToken else { return }
             guard speechStatus == .authorized else {
                 status = .permissionDenied(
                     "Speech recognition permission is required. Enable it in System Settings → Privacy & Security → Speech Recognition."
@@ -147,6 +159,7 @@ final class WhisperDropEngine {
             }
 
             let micGranted = await Self.requestMicrophoneAccess()
+            guard token == sessionToken else { return }
             guard micGranted else {
                 status = .permissionDenied(
                     "Microphone permission is required. Enable it in System Settings → Privacy & Security → Microphone."
@@ -156,6 +169,17 @@ final class WhisperDropEngine {
 
             beginRecording()
         }
+    }
+
+    /// Cancels a session that is still awaiting permission (view teardown,
+    /// drawer retract, reset). The in-flight permission Task becomes a no-op,
+    /// so a detached card can never leave a pending Task to start the mic.
+    func cancelPendingSession() {
+        guard status == .requestingPermission else { return }
+        sessionToken &+= 1
+        status = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? .idle
+            : .finished
     }
 
     /// Dismisses an error without losing an existing transcript.
@@ -176,15 +200,25 @@ final class WhisperDropEngine {
 
         let engine = AVAudioEngine()
         let box = RequestBox()
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        // Machines with no input device report a zero-channel / zero-rate
+        // format; installing a tap with it raises an ObjC exception.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            status = .failed("No audio input device is available.")
+            return
+        }
         do {
-            let input = engine.inputNode
-            let format = input.outputFormat(forBus: 0)
             input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
                 box.request?.append(buffer)
             }
             engine.prepare()
             try engine.start()
         } catch {
+            // The input node is a process-wide singleton shared by every
+            // AVAudioEngine: a tap left installed here would make the NEXT
+            // Record attempt crash with "tap already installed".
+            input.removeTap(onBus: 0)
             Self.logger.error("Audio engine start failed: \(error.localizedDescription, privacy: .public)")
             status = .failed("Couldn't start recording: \(error.localizedDescription)")
             return
@@ -200,7 +234,13 @@ final class WhisperDropEngine {
     }
 
     func stop() {
-        guard status == .recording else { return }
+        guard status == .recording else {
+            // A session still awaiting permissions is cancelled, not ignored —
+            // otherwise a detached card would leave a pending Task that
+            // starts the microphone with no visible Stop button.
+            cancelPendingSession()
+            return
+        }
         isStopping = true
         restartWorkItem?.cancel()
         restartWorkItem = nil
@@ -226,7 +266,9 @@ final class WhisperDropEngine {
 
     /// Fully clears the card.
     func reset() {
-        if status == .recording {
+        // `.requestingPermission` is included so Discard can never leave a
+        // pending permission Task alive either.
+        if status == .recording || status == .requestingPermission {
             stop()
         }
         status = .idle

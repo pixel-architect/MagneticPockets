@@ -478,8 +478,30 @@ struct SmartXRayView: View {
         panel.nameFieldStringValue = url.lastPathComponent
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let destination = panel.url else { return }
-        try? FileManager.default.removeItem(at: destination)
-        try? FileManager.default.copyItem(at: url, to: destination)
+        do {
+            // Atomic save: copy to a sibling temp file and let the file
+            // system replace the destination in one step. A pre-existing
+            // file is never deleted up front, so a failed copy leaves the
+            // user's original file untouched (NSSavePanel already asked
+            // about replacing it).
+            if FileManager.default.fileExists(atPath: destination.path) {
+                let temporary = destination.deletingLastPathComponent()
+                    .appendingPathComponent(".magneticpockets-save-\(UUID().uuidString)")
+                do {
+                    try FileManager.default.copyItem(at: url, to: temporary)
+                    _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+                } catch {
+                    // Never leave the helper copy behind on failure.
+                    try? FileManager.default.removeItem(at: temporary)
+                    throw error
+                }
+            } else {
+                try FileManager.default.copyItem(at: url, to: destination)
+            }
+            actionHint = "Saved \(destination.lastPathComponent)."
+        } catch {
+            actionHint = "Couldn't save — \(error.localizedDescription)"
+        }
     }
 
     private func saveText(_ text: String, suggestedName: String) {

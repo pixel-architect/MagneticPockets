@@ -54,13 +54,21 @@ final class ScreenLoupeEngine {
         return hypot(b.x - a.x, b.y - a.y)
     }
 
-    /// Top-left-origin coordinates, which is what designers usually expect.
+    /// Top-left-origin coordinates relative to the display the cursor is on
+    /// (what screenshot tools report and designers expect). Screen frames
+    /// never overlap, so containment picks the right one; off-screen moments
+    /// fall back to the primary display.
     var displayX: Int {
-        Int((cursorPoint.x - (primaryScreen?.frame.minX ?? 0)).rounded())
+        Int((cursorPoint.x - (currentScreen?.frame.minX ?? 0)).rounded())
     }
 
     var displayY: Int {
-        Int(((primaryScreen?.frame.maxY ?? 0) - cursorPoint.y).rounded())
+        Int(((currentScreen?.frame.maxY ?? 0) - cursorPoint.y).rounded())
+    }
+
+    private var currentScreen: NSScreen? {
+        NSScreen.screens.first { NSPointInRect(cursorPoint, $0.frame) }
+            ?? primaryScreen
     }
 
     private var primaryScreen: NSScreen? {

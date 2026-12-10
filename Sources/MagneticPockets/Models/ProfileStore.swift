@@ -113,6 +113,11 @@ final class ProfileStore {
     func replaceAll(with newProfiles: [PocketProfile]) {
         guard !newProfiles.isEmpty else { return }
         profiles = newProfiles
+        // An import (or a hand-edited file) may contain no bundleID-nil
+        // profile at all — without a Global fallback the pocket renders a
+        // dead-end (no slots, no Add Slot), so the invariant is restored
+        // before the state is saved.
+        ensureGlobalFallback()
         migrateLegacyFileDropPaths()
         save()
     }
@@ -179,6 +184,43 @@ final class ProfileStore {
     /// completions arriving in any order can't overwrite each other —
     /// the same guarantee `appendFilePaths` gives the FileDrop shelf.
     func appendBridgeItem(_ item: BridgeItem, toSlotID slotID: UUID, inProfileWithID profileID: UUID) {
+        applyBridgeMutation(slotID: slotID, profileID: profileID) { items in
+            items.append(item)
+        }
+    }
+
+    /// Reorders one bridge item by the given offset, against the store's
+    /// current list (a view snapshot could clobber a concurrent drop).
+    func moveBridgeItem(id itemID: UUID, by offset: Int, inSlotID slotID: UUID, inProfileWithID profileID: UUID) {
+        applyBridgeMutation(slotID: slotID, profileID: profileID) { items in
+            guard let index = items.firstIndex(where: { $0.id == itemID }) else { return }
+            let target = index + offset
+            guard items.indices.contains(target) else { return }
+            items.swapAt(index, target)
+        }
+    }
+
+    /// Removes one bridge item by ID, against the store's current list.
+    func removeBridgeItem(id itemID: UUID, fromSlotID slotID: UUID, inProfileWithID profileID: UUID) {
+        applyBridgeMutation(slotID: slotID, profileID: profileID) { items in
+            items.removeAll { $0.id == itemID }
+        }
+    }
+
+    /// Clears every bridge item from a slot, against the store's current list.
+    func clearBridgeItems(inSlotID slotID: UUID, inProfileWithID profileID: UUID) {
+        applyBridgeMutation(slotID: slotID, profileID: profileID) { items in
+            items.removeAll()
+        }
+    }
+
+    /// Single merge point for bridge-list changes: re-reads the slot from
+    /// the store, applies the mutation, refreshes the count label, saves.
+    private func applyBridgeMutation(
+        slotID: UUID,
+        profileID: UUID,
+        _ mutate: (inout [BridgeItem]) -> Void
+    ) {
         guard
             let profileIndex = profiles.firstIndex(where: { $0.id == profileID }),
             let slotIndex = profiles[profileIndex].slots.firstIndex(where: { $0.id == slotID })
@@ -186,9 +228,9 @@ final class ProfileStore {
 
         var slot = profiles[profileIndex].slots[slotIndex]
         var items = slot.bridgeItems ?? []
-        items.append(item)
-        slot.bridgeItems = items
-        slot.content = "\(items.count) item\(items.count == 1 ? "" : "s")"
+        mutate(&items)
+        slot.bridgeItems = items.isEmpty ? nil : items
+        slot.content = items.isEmpty ? "" : "\(items.count) item\(items.count == 1 ? "" : "s")"
         profiles[profileIndex].slots[slotIndex] = slot
         save()
     }
@@ -222,6 +264,7 @@ final class ProfileStore {
             decoder.dateDecodingStrategy = .iso8601
             do {
                 profiles = try decoder.decode([PocketProfile].self, from: data)
+                ensureGlobalFallback()
                 migrateLegacyFileDropPaths()
                 Self.logger.info("Loaded \(self.profiles.count) profiles from disk")
                 return
@@ -236,6 +279,19 @@ final class ProfileStore {
         }
 
         profiles = Self.seedProfiles()
+        save()
+    }
+
+    /// Store invariant: a Global fallback profile (bundleID == nil) always
+    /// exists and is the FIRST bundleID-nil profile, so `globalProfile` and
+    /// the pocket's active profile can never dangle. Without it the drawer
+    /// is an unusable dead-end — no slots to show, no Add Slot button.
+    private func ensureGlobalFallback() {
+        guard globalProfile == nil else { return }
+        Self.logger.notice("Loaded data has no Global fallback — seeding one")
+        if let seeded = Self.seedProfiles().first {
+            profiles.insert(seeded, at: 0)
+        }
         save()
     }
 

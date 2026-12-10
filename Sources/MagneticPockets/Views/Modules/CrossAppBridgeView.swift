@@ -345,28 +345,21 @@ struct CrossAppBridgeView: View {
     }
 
     private func move(_ item: BridgeItem, by offset: Int) {
-        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
-        let target = index + offset
-        guard items.indices.contains(target) else { return }
-        var list = items
-        list.swapAt(index, target)
-        persist(list)
+        // Routed through the store so the reordering runs against the live
+        // list — a view snapshot could clobber a concurrent async drop.
+        store.moveBridgeItem(id: item.id, by: offset, inSlotID: slot.id, inProfileWithID: profileID)
+        hint = nil
+        copiedFlash = false
     }
 
     private func delete(_ item: BridgeItem) {
-        let list = items.filter { $0.id != item.id }
-        persist(list)
+        store.removeBridgeItem(id: item.id, fromSlotID: slot.id, inProfileWithID: profileID)
+        hint = nil
+        copiedFlash = false
     }
 
     private func clearAll() {
-        persist([])
-    }
-
-    private func persist(_ list: [BridgeItem]) {
-        var updated = slot
-        updated.bridgeItems = list.isEmpty ? nil : list
-        updated.content = list.isEmpty ? "" : "\(list.count) item\(list.count == 1 ? "" : "s")"
-        store.updateSlot(updated, inProfileWithID: profileID)
+        store.clearBridgeItems(inSlotID: slot.id, inProfileWithID: profileID)
         hint = nil
         copiedFlash = false
     }
@@ -385,8 +378,15 @@ struct CrossAppBridgeView: View {
     private func send(to app: NSRunningApplication) {
         copyAll()
         // Explicit user action: bring the chosen target app forward so the
-        // formatted bundle can be pasted immediately.
-        app.activate(options: [])
+        // formatted bundle can be pasted immediately. `activate(from:options:)`
+        // wants the *currently active* application as the request's source —
+        // for this never-active accessory app that is the frontmost app,
+        // not ourselves.
+        if let source = NSWorkspace.shared.frontmostApplication {
+            app.activate(from: source, options: [])
+        } else {
+            app.activate(options: [])
+        }
         if getenv("MP_DEBUG") != nil {
             fputs("MP_DEBUG bridge sent batch to \(app.localizedName ?? "app")\n", stderr)
         }
