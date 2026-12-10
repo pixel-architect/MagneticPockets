@@ -5,6 +5,28 @@ All notable changes to MagneticPockets are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-10
+
+### Fixed
+- **Whisper Drop:** a recording session can no longer start with no card attached. Sessions still awaiting microphone/speech permission are now cancelled when the card goes away or the drawer retracts, instead of leaving a live, invisible microphone with no Stop button.
+- **Whisper Drop:** retrying after an audio-start failure no longer crashes. The input tap is always released on failure (the audio input node is process-wide, and a leaked tap used to make the next Record attempt raise an exception), and Macs with no input device get a clear error instead of a crash.
+- **Keyboard focus:** a retracted drawer never keeps key focus. The Whisper transcript editor and the Add-Slot content form release it on retract, and every card releases it on dismissal — a hidden editor no longer swallows keystrokes meant for the frontmost app (Quick Note and the loupe/whisper cards also stop cleanly when the drawer closes).
+- **Profiles:** importing a backup without a Global fallback profile can no longer produce a dead-end pocket (no slots, no Add Slot). The store now guarantees a Global fallback after any load or import; empty and profile-less imports are rejected with a clear message instead of half-applying (settings were previously swapped even when profiles weren't).
+- **Smart X-Ray:** "Save As…" is atomic. The destination file is no longer deleted before the copy starts, so a failed save (disk full, permissions) leaves the user's existing file untouched.
+- **Cross-App Bridge:** reordering, deleting, and clearing now run against the live store list, so a file landing in the batch mid-action can no longer be silently lost. Appending (multi-file drops) got the same guarantee.
+- **Cross-App Bridge:** dropped-file batches could previously keep only the last file of a simultaneous multi-file drop — appends are merged in the store, race-free.
+- **Screen Loupe & Whisper Drop:** each card's engine now receives its own event/recognition callbacks. Two pockets with live cards no longer fight over one shared global engine (which froze the first card's canvas or fed one pocket's dictation into the other).
+- **Screen Loupe:** X/Y readouts are now relative to the display the cursor is on, matching what screenshot tools report on multi-display setups.
+- **Pocket footer:** the generic Copy button is disabled for Bridge and Burner cards, whose `content` is only a placeholder count — it previously copied "3 items" instead of the real payload.
+- **Profiles data safety:** an unreadable `profiles.json` is preserved as a `.corrupt-<timestamp>` copy before defaults are reseeded, and unreadable `settings.json` files are logged instead of being silently swallowed.
+- **Settings:** sliders (hover delay, glass, drawer size, X-Ray quality, loupe zoom…) now save once when released instead of rewriting `settings.json` on every drag tick.
+- **Profiles list:** a duplicate of the Global profile (no bundle ID) can now be deleted; adding an app that already has a profile says so instead of appearing to do nothing.
+- **File Burner:** burn-after-drag now waits proportionally to file size (≈1s per MB, capped at 30s) instead of cutting off large Finder copies at a flat 1.2s.
+
+### Changed
+- **Updates:** Sparkle is configured with a real appcast feed and EdDSA key (`SUFeedURL` / `SUPublicEDKey` in Info.plist, `appcast.xml` at the repo root). Update surfaces now hide automatically if the feed or key is missing or still a placeholder, instead of showing failing update checks.
+- **Theming:** hardcoded white-on-surface accents inside the pocket were replaced with adaptive `Color.primary` styling, so the Light HUD theme renders correctly.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

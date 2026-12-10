@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0-4c8dff" alt="Version 0.1.0">
+  <img src="https://img.shields.io/badge/version-0.1.1-4c8dff" alt="Version 0.1.1">
   <a href="#what-you-need"><img src="https://img.shields.io/badge/macOS-14%2B%20Sonoma-black" alt="macOS 14 Sonoma or newer"></a>
   <img src="https://img.shields.io/badge/Swift-6.0-orange" alt="Swift 6.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"></a>
