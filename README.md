@@ -28,15 +28,13 @@
   </a>
 </p>
 
-<!--
-  Add screenshots under Documents/assets/readme/ and uncomment when ready:
 <p align="center">
-  <img src="Documents/assets/readme/pocket-hud.png" width="196" alt="Sliding pocket clinging to the screen edge">
-  <img src="Documents/assets/readme/modules-grid.png" width="196" alt="Ten quick-action modules">
-  <img src="Documents/assets/readme/screen-loupe.png" width="196" alt="Screen Loupe with X/Y coordinates and hex color">
-  <img src="Documents/assets/readme/settings-profiles.png" width="196" alt="Automatic per-app profiles in Settings">
+  <a href="Documents/assets/readme/pocket-hud.png"><img src="Documents/assets/readme/pocket-hud.png" width="280" alt="The pocket drawer open on the right screen edge, holding snippet, note, and color cards"></a>
+  <a href="Documents/assets/readme/settings-profiles.png"><img src="Documents/assets/readme/settings-profiles.png" width="280" alt="Settings Profiles tab with Global and per-app profiles"></a>
+  <a href="Documents/assets/readme/settings-appearance.png"><img src="Documents/assets/readme/settings-appearance.png" width="280" alt="Settings Appearance tab with theme, glass thickness, and bezel pill controls"></a>
 </p>
--->
+
+<p align="center"><sub>The pocket drawer, automatic per-app profiles, and appearance settings.</sub></p>
 
 **MagneticPockets is completely free and open source.** No license key, no Pro tier, no account, and no telemetry. A single menu bar icon and edge bezel pill put snippets, a file shelf, a self-deleting file burner, color picking, voice-to-text, a screen loupe, and more one hover away, while keeping your cursor and keyboard focus in the app you're using.
 
