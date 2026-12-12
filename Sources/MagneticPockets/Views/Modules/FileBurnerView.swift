@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Temporary File Burner card (PRD §5.6): a self-deleting scratch shelf.
 /// Dropped files are COPIED into the app cache; burning removes only those
-/// copies — the user's originals are never touched.
+/// copies, the user's originals are never touched.
 struct FileBurnerView: View {
     let slot: PocketSlot
     let profileID: UUID
@@ -151,7 +151,7 @@ struct FileBurnerView: View {
             }
             .frame(width: 34, height: 34)
         }
-        .help("Drag out to use — the shelf copy burns automatically when its timer ends")
+        .help("Drag out to use, the shelf copy burns automatically when its timer ends")
     }
 
     private func dropZone(prominent: Bool) -> some View {
@@ -167,7 +167,7 @@ struct FileBurnerView: View {
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if prominent {
-                    Text("Screenshots, single-use files — they clean themselves up")
+                    Text("Screenshots, single-use files, they clean themselves up")
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)

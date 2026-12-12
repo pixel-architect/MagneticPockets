@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 import PDFKit
 import UniformTypeIdentifiers
+import Vision
 import os
 
 /// Instant file & text transformers for the Smart X-Ray card (PRD §5.1).
@@ -18,6 +19,72 @@ enum SmartXRayEngine {
         let directory = base.appendingPathComponent("MagneticPockets/XRay", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
+    }
+
+    // MARK: - OCR & barcodes
+
+    /// What the reader found in a picture: recognized text lines plus any
+    /// QR / barcode payloads.
+    struct OCRResult: Sendable {
+        var text: String
+        var barcodes: [String]
+    }
+
+    /// Reads text (and QR / barcode payloads) out of an image or screenshot.
+    /// Uses Apple's on-device Vision engine: offline, private, no network,
+    /// no third-party code.
+    static func recognizeText(at url: URL) async -> OCRResult? {
+        await Task.detached(priority: .userInitiated) { () -> OCRResult? in
+            let handler = VNImageRequestHandler(url: url, options: [:])
+            let textRequest = VNRecognizeTextRequest()
+            textRequest.recognitionLevel = .accurate
+            textRequest.usesLanguageCorrection = true
+            let barcodeRequest = VNDetectBarcodesRequest()
+            do {
+                try handler.perform([textRequest, barcodeRequest])
+            } catch {
+                return nil
+            }
+            let text = (textRequest.results ?? [])
+                .compactMap { $0.topCandidates(1).first?.string }
+                .joined(separator: "\n")
+            let barcodes = (barcodeRequest.results ?? []).compactMap(\.payloadStringValue)
+            return OCRResult(text: text, barcodes: barcodes)
+        }.value
+    }
+
+    /// Shows the system capture overlay (crosshair; Esc cancels; Space grabs
+    /// a whole window) and returns the selected region as a PNG, ready for
+    /// OCR. Returns nil when the user cancels or permission is missing.
+    static func grabScreenRegion() async -> URL? {
+        guard CGPreflightScreenCaptureAccess() else { return nil }
+        let path = outputDirectory.appendingPathComponent("Screen-Grab-\(UUID().uuidString).png")
+        let captured = await runScreenCapture(to: path.path)
+        guard captured, FileManager.default.fileExists(atPath: path.path) else {
+            try? FileManager.default.removeItem(at: path)
+            return nil
+        }
+        return path
+    }
+
+    /// Runs `/usr/sbin/screencapture -i` and reports whether it wrote the
+    /// file. The system binary owns the selection UI; the parent app needs
+    /// Screen Recording permission, which the caller checks first.
+    private static func runScreenCapture(to path: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.arguments = ["-i", "-x", path]
+            process.terminationHandler = { finished in
+                continuation.resume(returning: finished.terminationStatus == 0)
+            }
+            do {
+                try process.run()
+            } catch {
+                Self.logger.error("Could not start screencapture: \(error.localizedDescription, privacy: .public)")
+                continuation.resume(returning: false)
+            }
+        }
     }
 
     /// Removes leftover transform outputs (called at launch: outputs are
@@ -125,7 +192,7 @@ enum SmartXRayEngine {
         }
 
         // Re-encoding from the in-memory CGImage strips metadata (location,
-        // camera info, etc.) as a side effect — the PRD's "metadata strip".
+        // camera info, etc.) as a side effect, the PRD's "metadata strip".
         let options: [CFString: Any] = effectiveFormat == .png
             ? [:]
             : [kCGImageDestinationLossyCompressionQuality: quality]

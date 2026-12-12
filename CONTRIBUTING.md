@@ -5,9 +5,9 @@ Thank you for your interest in contributing to MagneticPockets! Bug reports, fea
 ## Before you start
 
 Please read the governing docs in [`Documents/`](Documents/):
-- [`Documents/PRD.md`](Documents/PRD.md) — product design and module specifications
-- [`Documents/CLAUDE.md`](Documents/CLAUDE.md) — engineering rules and architecture conventions
-- [`Documents/PLAN.md`](Documents/PLAN.md) — roadmap, status, and open items
+- [`Documents/PRD.md`](Documents/PRD.md), product design and module specifications
+- [`Documents/CLAUDE.md`](Documents/CLAUDE.md), engineering rules and architecture conventions
+- [`Documents/PLAN.md`](Documents/PLAN.md), roadmap, status, and open items
 
 ## Building locally
 
@@ -42,13 +42,13 @@ You can also open `Package.swift` directly in Xcode (`open Package.swift`).
 
 Debug builds (`Scripts/build-app.sh debug`) compile in extra verification flags (stripped from Release builds):
 
-- `MP_DEBUG=1` — logs anchors, expand/retract, auto-peek, auto-pin, pin, key-window events, and drag-provider types to stderr.
-- `MP_DEBUG_CYCLE=1` — runs a scripted focus/peek verification cycle (keep the pointer away while running):
+- `MP_DEBUG=1`, logs anchors, expand/retract, auto-peek, auto-pin, pin, key-window events, and drag-provider types to stderr.
+- `MP_DEBUG_CYCLE=1`, runs a scripted focus/peek verification cycle (keep the pointer away while running):
   ```sh
   MP_DEBUG=1 MP_DEBUG_CYCLE=1 ./build/MagneticPockets.app/Contents/MacOS/MagneticPockets
   ```
-- `MP_SELF_CAPTURE` / `MP_MENUBAR_CAPTURE` / `MP_CAPTURE_ON_EXPAND` / `MP_CAPTURE_DELAY` — captures PNG screenshots of app windows and the menu bar.
-- `MP_OPEN_SETTINGS=1` + `MP_SETTINGS_TAB=general|profiles|features|appearance|support` — opens Settings on a specific tab.
+- `MP_SELF_CAPTURE` / `MP_MENUBAR_CAPTURE` / `MP_CAPTURE_ON_EXPAND` / `MP_CAPTURE_DELAY`, captures PNG screenshots of app windows and the menu bar.
+- `MP_OPEN_SETTINGS=1` + `MP_SETTINGS_TAB=general|profiles|features|appearance|support`, opens Settings on a specific tab.
 
 ## Submitting a pull request
 

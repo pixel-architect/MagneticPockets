@@ -188,7 +188,7 @@ struct ScreenLoupeView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     } else if engine.pointA != nil {
-                        Text("A pinned — Pin B to measure")
+                        Text("A pinned, Pin B to measure")
                             .font(.system(size: 9))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)

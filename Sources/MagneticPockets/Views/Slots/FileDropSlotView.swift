@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// File drop-zone slot: a shelf that accumulates dragged files (deduplicated,
-/// paths only — files are never copied into the app), shows icon/name/size
+/// paths only, files are never copied into the app), shows icon/name/size
 /// per file, and supports dragging each file back out into other apps with
 /// its real name preserved.
 struct FileDropSlotView: View {
@@ -71,7 +71,7 @@ struct FileDropSlotView: View {
                     style: StrokeStyle(lineWidth: 1, dash: [4, 3])
                 )
         )
-        .help("Drop files here — they pile up like a shelf")
+        .help("Drop files here, they pile up like a shelf")
     }
 
     private func fileRow(for url: URL) -> some View {
@@ -120,7 +120,7 @@ struct FileDropSlotView: View {
                 remove(path: url.path)
             }
         }
-        .help("Drag out to copy — click to open, right-click for more")
+        .help("Drag out to copy, click to open, right-click for more")
     }
 
     // MARK: - Drop handling

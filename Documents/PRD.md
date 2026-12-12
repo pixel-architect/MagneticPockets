@@ -13,33 +13,33 @@
 The shipped app went beyond this brief. Where the sections below conflict,
 **these amendments win**:
 
-- **Monetization — 100% free.** No license keys, no Pro tier, no gating:
+- **Monetization, 100% free.** No license keys, no Pro tier, no gating:
   §3's feature matrix and every Pro reference are superseded. The only paid
   surface is an optional **Buy Me a Coffee** tip link (Settings → Support and
   the menu-bar menu; handle `iamrakesh1m`).
-- **Modules — ten, not six.** The six tools in §5 shipped alongside four
+- **Modules, ten, not six.** The six tools in §5 shipped alongside four
   original slot modules: Snippet, File Drop Zone, Hex Color, Read Later URL,
   and Quick Note. Scope notes from delivery: Cross-App Bridge is manual
   collection (no automatic highlight capture); Memory Trigger matches apps
   only (website/domain matching deferred); the Loupe measures between pinned
   points; X-Ray falls back to JPEG when WebP encoding is unavailable.
-- **UI — evolved beyond §4.** The drawer is a resizable HUD (300–460pt wide,
+- **UI, evolved beyond §4.** The drawer is a resizable HUD (300-460pt wide,
   380pt+ tall, screen-clamped) with Dark HUD / System / Light themes,
   vertical alignment, a Dynamic-Island-style pill⇄drawer morph, a 2-column
   module catalog with **one-tap add**, pinned header/footer, adaptive action
   footers, configurable bezel pill, and accessibility support (Reduce
   Motion/Transparency, VoiceOver).
-- **Data — two stores plus caches.** `profiles.json` and `settings.json` in
+- **Data, two stores plus caches.** `profiles.json` and `settings.json` in
   Application Support (atomic writes), versioned JSON export/import and a
   reset action; transient outputs live under
   `~/Library/Caches/MagneticPockets/`.
-- **Execution — historical.** Section 7's phased plan and all Free/Pro
+- **Execution, historical.** Section 7's phased plan and all Free/Pro
   matrices are historical; delivery status, batch records, and remaining
   external steps live in `PLAN.md`.
 
 ## 1. Executive Summary
 
-**Magnetic Pockets** is a native macOS screen-edge utility that turns the left and/or right screen bezels into spacious, elastic, context-aware drawers. Hovering the cursor against a screen edge pulls out a translucent glass "pocket" containing high-value micro-tools that transform files/text, surface contextual notes automatically, bridge data across apps, measure pixels, convert voice to clean text, and burn temporary scratch files—without stealing keyboard focus from the user's active workspace.
+**Magnetic Pockets** is a native macOS screen-edge utility that turns the left and/or right screen bezels into spacious, elastic, context-aware drawers. Hovering the cursor against a screen edge pulls out a translucent glass "pocket" containing high-value micro-tools that transform files/text, surface contextual notes automatically, bridge data across apps, measure pixels, convert voice to clean text, and burn temporary scratch files-without stealing keyboard focus from the user's active workspace.
 
 ### Core Differentiator
 Existing notch apps, static file shelves, and keyboard launchers either sit away from active workflows, passively hold items without transforming them, or require typing commands. Magnetic Pockets acts right at the screen bezel and **reads context + performs the next step automatically**:
@@ -90,12 +90,12 @@ Previous compact drawer layouts caused clipped labels, cramped cards, and hidden
 ### 4.2 Scrollability & Action Button Visibility Rules
 * **Always-Visible Primary/Destructive Actions:**
   * Every card or modal/popover form **must** have explicit, non-truncated buttons with clear labels and icons (e.g., `"OK"`, `"Save"`, `"Delete"`, `"Copy"`, `"Burn"`).
-  * Never rely on hover-only micro-icons for **Delete** or **OK/Save** on touch/trackpad or compact states—show clear compact action buttons in a dedicated card footer or action bar, and ensure confirmation controls (`"Confirm Delete"` / `"Cancel"` or `"OK"`) fit cleanly within the card without clipping.
+  * Never rely on hover-only micro-icons for **Delete** or **OK/Save** on touch/trackpad or compact states-show clear compact action buttons in a dedicated card footer or action bar, and ensure confirmation controls (`"Confirm Delete"` / `"Cancel"` or `"OK"`) fit cleanly within the card without clipping.
 * **Scrollable Body + Pinned Header & Footer:**
   * Wrap the slot list inside a `ScrollView(.vertical, showsIndicators: true)` with generous vertical spacing (`12pt` between cards, `16pt` outer padding).
   * Keep the **Pocket Header** (active profile/trigger indicator, Pin button, "+ Add Slot" button) pinned at the top, and keep any **Batch / Bridge / Quick Action Bar** pinned at the bottom so **OK / Apply / Send** buttons are never pushed off-screen.
 * **Text & Button Wrapping:**
-  * Set `.lineLimit(2)` or `.lineLimit(nil)` where appropriate, `.fixedSize(horizontal: false, vertical: true)` on labels/buttons, and `.minimumScaleFactor(0.85)` only on secondary badges—never shrink primary action buttons (`OK`, `Save`, `Delete`) below readable size.
+  * Set `.lineLimit(2)` or `.lineLimit(nil)` where appropriate, `.fixedSize(horizontal: false, vertical: true)` on labels/buttons, and `.minimumScaleFactor(0.85)` only on secondary badges-never shrink primary action buttons (`OK`, `Save`, `Delete`) below readable size.
 
 ---
 
@@ -128,7 +128,7 @@ Previous compact drawer layouts caused clipped labels, cramped cards, and hidden
 ### 5.4 Feature 4: Live Screen Loupe & Ruler (Instant Pixel & Alignment Readout)
 * **Goal:** Give designers, developers, and detail-oriented users a live magnified view and pixel/coordinate measurement tool inside the drawer.
 * **How It Works:**
-  * Uses `CGWindowListCreateImage` / `ScreenCaptureKit` (with graceful permission/fallback handling on macOS 14+) or cursor-relative screen sampling to render a live zoomed loupe (`2x`–`8x` zoom) around the cursor position while hovering/inspecting.
+  * Uses `CGWindowListCreateImage` / `ScreenCaptureKit` (with graceful permission/fallback handling on macOS 14+) or cursor-relative screen sampling to render a live zoomed loupe (`2x`-`8x` zoom) around the cursor position while hovering/inspecting.
   * Displays live screen coordinates `(X, Y)`, hex color under cursor, and a **Lock Anchor / Measure Distance** mode (`dx`, `dy`, and diagonal pixel distance between two pinned points or from a reference point).
 * **UI Requirements:** Dedicated loupe canvas (`>= 140pt` tall inside the `340pt`-wide drawer) with crisp crosshair, **Lock Point (OK / Pin)** button, **Copy Hex / Coords** button, and **Reset** button.
 

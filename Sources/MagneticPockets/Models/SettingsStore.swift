@@ -20,7 +20,7 @@ final class SettingsStore {
         fileURL = directory.appendingPathComponent("settings.json")
 
         // A missing file is the normal first launch; an unreadable one is
-        // logged (never swallowed) so defaults falling back is diagnosable —
+        // logged (never swallowed) so defaults falling back is diagnosable.
         // mirroring ProfileStore's disk-error rule.
         guard fileManager.fileExists(atPath: fileURL.path) else { return }
         do {
@@ -28,7 +28,7 @@ final class SettingsStore {
             settings = try JSONDecoder().decode(AppSettings.self, from: data)
         } catch {
             Self.logger.error("settings.json unreadable, using defaults: \(error.localizedDescription, privacy: .public)")
-            lastErrorDescription = "settings.json unreadable — defaults restored"
+            lastErrorDescription = "settings.json unreadable, defaults restored"
         }
     }
 

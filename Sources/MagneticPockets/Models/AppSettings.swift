@@ -88,15 +88,15 @@ struct AppSettings: Codable, Equatable {
     var edge: PocketEdgeSetting = .right
     /// Vertical alignment along the screen bezel.
     var verticalAlignment: PocketVerticalAlignment = .center
-    /// Hover dwell before the pocket slides out (100–500ms).
+    /// Hover dwell before the pocket slides out (100-500ms).
     var hoverDelay: TimeInterval = 0.18
-    /// Delay before an unpinned pocket retracts (150–1000ms).
+    /// Delay before an unpinned pocket retracts (150-1000ms).
     var autoHideDelay: TimeInterval = 0.30
-    /// Edge hover trigger strip width in points (2–10pt).
+    /// Edge hover trigger strip width in points (2-10pt).
     var edgeTriggerMargin: Double = 3
-    /// Forgiving pointer margin outside the open drawer before retracting (12–48pt).
+    /// Forgiving pointer margin outside the open drawer before retracting (12-48pt).
     var retractMargin: Double = 24
-    /// Memory Trigger auto-peek duration in seconds (2–8s).
+    /// Memory Trigger auto-peek duration in seconds (2-8s).
     var autoPeekDuration: TimeInterval = 4
     /// Trackpad haptic feedback on expand, collapse, and pin.
     var hapticsEnabled: Bool = true
@@ -116,7 +116,15 @@ struct AppSettings: Codable, Equatable {
 
     /// Switch profiles automatically per foreground app.
     var autoSwitchEnabled: Bool = false
-    /// Expanded drawer width in points (clamped to 300–460 at use sites).
+    /// Global shortcut that toggles the pocket in any app (Carbon key code,
+    /// default Command+Option+P = 0x23 with cmdKey|optionKey).
+    var globalHotkeyEnabled: Bool = true
+    var globalHotkeyKeyCode: Int = 0x23
+    var globalHotkeyModifiers: Int = 0x900
+    /// Bundle IDs of apps where the pocket never slides out on its own
+    /// (the menu and the shortcut always work).
+    var pocketIgnoredApps: [String] = []
+    /// Expanded drawer width in points (clamped to 300-460 at use sites).
     var drawerWidth: Double = 340
     /// Expanded drawer height in points (min 380, clamped to screen at use time).
     var drawerHeight: Double = 520
@@ -157,6 +165,10 @@ struct AppSettings: Codable, Equatable {
         case peekActivityIndicator
         case showModuleBadges
         case autoSwitchEnabled
+        case globalHotkeyEnabled
+        case globalHotkeyKeyCode
+        case globalHotkeyModifiers
+        case pocketIgnoredApps
         case drawerWidth
         case drawerHeight
         case burnerTTLMinutes
@@ -189,6 +201,10 @@ struct AppSettings: Codable, Equatable {
         peekActivityIndicator = try container.decodeIfPresent(Bool.self, forKey: .peekActivityIndicator) ?? true
         showModuleBadges = try container.decodeIfPresent(Bool.self, forKey: .showModuleBadges) ?? true
         autoSwitchEnabled = try container.decodeIfPresent(Bool.self, forKey: .autoSwitchEnabled) ?? false
+        globalHotkeyEnabled = try container.decodeIfPresent(Bool.self, forKey: .globalHotkeyEnabled) ?? true
+        globalHotkeyKeyCode = try container.decodeIfPresent(Int.self, forKey: .globalHotkeyKeyCode) ?? 0x23
+        globalHotkeyModifiers = try container.decodeIfPresent(Int.self, forKey: .globalHotkeyModifiers) ?? 0x900
+        pocketIgnoredApps = try container.decodeIfPresent([String].self, forKey: .pocketIgnoredApps) ?? []
         drawerWidth = try container.decodeIfPresent(Double.self, forKey: .drawerWidth) ?? 340
         drawerHeight = try container.decodeIfPresent(Double.self, forKey: .drawerHeight) ?? 520
         burnerTTLMinutes = try container.decodeIfPresent(Double.self, forKey: .burnerTTLMinutes) ?? 60

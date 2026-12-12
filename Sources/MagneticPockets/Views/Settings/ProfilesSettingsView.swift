@@ -183,7 +183,7 @@ struct ProfilesSettingsView: View {
                 .buttonStyle(.borderless)
                 .help("Duplicate \(profile.name)")
 
-                // Any profile except THE Global fallback is deletable — a
+                // Any profile except THE Global fallback is deletable, a
                 // duplicate of Global has no bundle ID, and it used to be
                 // impossible to remove from this list.
                 if profile.id != controller.store.globalProfile?.id {
@@ -208,7 +208,7 @@ struct ProfilesSettingsView: View {
         }
         return profile.id == controller.store.globalProfile?.id
             ? "Global fallback profile"
-            : "Custom profile — manual selection only"
+            : "Custom profile, manual selection only"
     }
 
     private func commitRename(_ profile: PocketProfile) {
@@ -251,12 +251,12 @@ struct ProfilesSettingsView: View {
             appPath: url.path,
             slots: []
         )
-        // `addProfile` silently ignores an app that already has a profile —
+        // `addProfile` silently ignores an app that already has a profile.
         // surface that instead of the button appearing to do nothing.
         let alreadyAdded = controller.store.profiles.contains { $0.bundleID == bundleID }
         controller.store.addProfile(profile)
         statusMessage = alreadyAdded
-            ? "A profile for \(displayName) already exists — nothing was added."
+            ? "A profile for \(displayName) already exists, nothing was added."
             : "Added profile for \(displayName)."
     }
 
@@ -305,7 +305,7 @@ struct ProfilesSettingsView: View {
                 // Validate BEFORE replacing anything: a profile-less backup
                 // must not leave settings swapped while profiles stay put.
                 guard !backup.profiles.isEmpty else {
-                    statusMessage = "That backup contains no profiles — nothing was imported."
+                    statusMessage = "That backup contains no profiles, nothing was imported."
                     return
                 }
                 controller.settings.replaceAll(with: backup.settings)
@@ -316,7 +316,7 @@ struct ProfilesSettingsView: View {
             } else {
                 let profilesOnly = try decoder.decode([PocketProfile].self, from: data)
                 guard !profilesOnly.isEmpty else {
-                    statusMessage = "That file contains no profiles — nothing was imported."
+                    statusMessage = "That file contains no profiles, nothing was imported."
                     return
                 }
                 controller.store.replaceAll(with: profilesOnly)

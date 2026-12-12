@@ -11,7 +11,7 @@ enum Pasteboard {
 
         if getenv("MP_DEBUG") != nil {
             let keyWindow = NSApp.keyWindow.map { "key window: \($0.title)" } ?? "app has no key window"
-            fputs("MP_DEBUG copied \"\(label)\" — \(keyWindow)\n", stderr)
+            fputs("MP_DEBUG copied \"\(label)\", \(keyWindow)\n", stderr)
         }
     }
 }

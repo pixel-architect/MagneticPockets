@@ -10,7 +10,7 @@ import os
 /// Continuous sessions: Apple's recognizer ends a recognition task after a
 /// pause, error, or segment limit. This engine keeps the microphone running
 /// and transparently chains fresh recognition segments, committing each
-/// segment's text before starting the next — so the transcript keeps
+/// segment's text before starting the next, so the transcript keeps
 /// growing from where it left off until the user presses Stop. It never
 /// resets mid-session.
 @MainActor
@@ -93,7 +93,7 @@ final class WhisperDropEngine {
     /// Weak, Sendable handoff for the recognizer's callback (delivered off
     /// the main actor) to reach the engine that owns the task. The property
     /// is only ever read inside `Task { @MainActor in … }`. A process-global
-    /// "active engine" static used to route callbacks instead — which fed
+    /// "active engine" static used to route callbacks instead, which fed
     /// one pocket's dictation into another engine when two cards were live.
     private final class EngineBox: @unchecked Sendable {
         weak var engine: WhisperDropEngine?
@@ -127,7 +127,7 @@ final class WhisperDropEngine {
     private func startSession(fresh: Bool) {
         // `.requestingPermission` is guarded too: the async gap below means a
         // second trigger would otherwise race two permission Tasks into two
-        // `beginRecording()` calls — and the second `installTap` on the
+        // `beginRecording()` calls, and the second `installTap` on the
         // shared input node would crash (see beginRecording).
         guard status != .recording, status != .requestingPermission else { return }
         lastSessionWasFresh = fresh
@@ -235,7 +235,7 @@ final class WhisperDropEngine {
 
     func stop() {
         guard status == .recording else {
-            // A session still awaiting permissions is cancelled, not ignored —
+            // A session still awaiting permissions is cancelled, not ignored.
             // otherwise a detached card would leave a pending Task that
             // starts the microphone with no visible Stop button.
             cancelPendingSession()
@@ -310,7 +310,7 @@ final class WhisperDropEngine {
     }
 
     /// Called for every recognition update. Text is COMMITTED when a segment
-    /// ends (final result or error) and a new segment is chained — the
+    /// ends (final result or error) and a new segment is chained, the
     /// transcript therefore accumulates continuously across pauses.
     private func handleSegmentUpdate(
         partial: String?,
@@ -339,7 +339,7 @@ final class WhisperDropEngine {
                 scheduleSegmentRestart(delay: nextRestartDelay())
             }
         } else if isFinal {
-            // Reached the recognizer's segment limit — keep the session alive.
+            // Reached the recognizer's segment limit, keep the session alive.
             commitSegment()
             scheduleSegmentRestart(delay: 0.15)
         }

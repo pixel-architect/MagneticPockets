@@ -18,7 +18,7 @@ macOS requires **Screen Recording** permission for Screen Loupe to read pixels f
 
 1. Open **System Settings → Privacy & Security → Screen Recording** (or click the link in **MagneticPockets → Settings → Features**).
 2. Enable **MagneticPockets**.
-3. **Quit MagneticPockets** (`⌘Q`) and reopen it — macOS does not apply Screen Recording changes until the app restarts.
+3. **Quit MagneticPockets** (`⌘Q`) and reopen it, macOS does not apply Screen Recording changes until the app restarts.
 
 ---
 
@@ -32,7 +32,7 @@ macOS requires **Screen Recording** permission for Screen Loupe to read pixels f
 ## The pocket doesn't slide out when I hover the screen edge
 
 - Check which edge is active in **Settings → General** (**Right**, **Left**, or **Both**) and its **vertical alignment** (Top / Center / Bottom).
-- Try increasing the **Edge trigger strip** width (2–10 pt) or lowering the **Hover delay** (100–500 ms).
+- Try increasing the **Edge trigger strip** width (2-10 pt) or lowering the **Hover delay** (100-500 ms).
 - Make sure the pointer is resting near the bezel pill rather than moving past it too quickly.
 
 ---

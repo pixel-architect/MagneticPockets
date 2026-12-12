@@ -1,4 +1,4 @@
-# Magnetic Pockets — Implementation Plan
+# Magnetic Pockets, Implementation Plan
 
 **Governing documents:** `Documents/PRD.md` (features & phase scope) and
 `Documents/claude.md` (engineering rules & hard invariants). This plan maps
@@ -10,13 +10,13 @@ them onto the actual state of the repository as of 2026-12-04.
 
 | Area | State | Evidence |
 |---|---|---|
-| **Phase 1** — menu bar agent (`LSUIElement`), non-activating panel, frosted pocket, test slot | ✅ Complete & verified | `lsappinfo` → `type="UIElement"`; MP_DEBUG log: 5 slot clicks, **0** key-window acquisitions; clipboard string verified by user; panel frame math verified |
-| **Phase 2** — 6pt peek, 180ms hover dwell, slide-out/retract, Pin, rightmost-display anchoring, screen-change re-anchor | ✅ Complete & verified | Hover cycle proven live (user hover logged `expanded`/`retracted`); scripted cycle (`MP_DEBUG_CYCLE`) re-verifies expand, synthetic slot click, pin on/off, retract on every run |
-| **Phase 2 close-out** — `@Observable` migration, PRD directory tree, verify-command workflow | ✅ Complete (2026-12-04) | Zero `ObservableObject`/`@Published`/Combine; sources restructured to PRD §5.1; `xcodebuild … -destination 'platform=macOS'` → BUILD SUCCEEDED, 0 warnings |
-| **Phase 3** — models, ProfileStore, AppContextManager, profile-driven slots, switcher | ✅ Implemented & verified | `profiles.json` seeded atomically; scripted click log: slot copied with *no key window*; expanded capture shows profile header + 3 slot rows; auto-switch stubbed to Global until the Phase 5 license gate |
-| **Phase 4** — 5 slot modules, add-slot flow, Free 3-slot limit, hover actions | ✅ Implemented & verified (2026-12-04) | Scripted cycle: snippet copy with no key window, Quick Note editing is the only key grant; URL favicon/title fetch confirmed (Apple logo rendered); Free-tier lock at 3/3; drag-in/out + typing need a manual pass |
-| **Phase 5** — Settings (4 tabs), LicenseManager, dual-edge Pro, configurable delays, appearance | ✅ Implemented & verified (2026-12-05) | Dual-edge verified with `MP_PRO=1`: left pocket at `{-234, 335}` (6pt left bezel, mirrored corners), right at `{1464, 335}`; refactored coordinator + per-edge instances; Settings scene wired (⌘,); License tab uses Lemon Squeezy validate API + Keychain |
-| **Phase 6** — Sparkle, launch-at-login, icon, release tooling, wake re-anchor | ✅ Tooling complete; external steps pending | Sparkle 2.10 embedded (rpath + Frameworks copy in bundle script, verified launch); `SUFeedURL`/`SUPublicEDKey` are placeholders; launch-at-login via SMAppService; `Scripts/package-release.sh` (dmg + optional notarization); generated `Resources/AppIcon.icns`; wake observer re-anchors |
+| **Phase 1**, menu bar agent (`LSUIElement`), non-activating panel, frosted pocket, test slot | ✅ Complete & verified | `lsappinfo` → `type="UIElement"`; MP_DEBUG log: 5 slot clicks, **0** key-window acquisitions; clipboard string verified by user; panel frame math verified |
+| **Phase 2**, 6pt peek, 180ms hover dwell, slide-out/retract, Pin, rightmost-display anchoring, screen-change re-anchor | ✅ Complete & verified | Hover cycle proven live (user hover logged `expanded`/`retracted`); scripted cycle (`MP_DEBUG_CYCLE`) re-verifies expand, synthetic slot click, pin on/off, retract on every run |
+| **Phase 2 close-out**, `@Observable` migration, PRD directory tree, verify-command workflow | ✅ Complete (2026-12-04) | Zero `ObservableObject`/`@Published`/Combine; sources restructured to PRD §5.1; `xcodebuild … -destination 'platform=macOS'` → BUILD SUCCEEDED, 0 warnings |
+| **Phase 3**, models, ProfileStore, AppContextManager, profile-driven slots, switcher | ✅ Implemented & verified | `profiles.json` seeded atomically; scripted click log: slot copied with *no key window*; expanded capture shows profile header + 3 slot rows; auto-switch stubbed to Global until the Phase 5 license gate |
+| **Phase 4**, 5 slot modules, add-slot flow, Free 3-slot limit, hover actions | ✅ Implemented & verified (2026-12-04) | Scripted cycle: snippet copy with no key window, Quick Note editing is the only key grant; URL favicon/title fetch confirmed (Apple logo rendered); Free-tier lock at 3/3; drag-in/out + typing need a manual pass |
+| **Phase 5**, Settings (4 tabs), LicenseManager, dual-edge Pro, configurable delays, appearance | ✅ Implemented & verified (2026-12-05) | Dual-edge verified with `MP_PRO=1`: left pocket at `{-234, 335}` (6pt left bezel, mirrored corners), right at `{1464, 335}`; refactored coordinator + per-edge instances; Settings scene wired (⌘,); License tab uses Lemon Squeezy validate API + Keychain |
+| **Phase 6**, Sparkle, launch-at-login, icon, release tooling, wake re-anchor | ✅ Tooling complete; external steps pending | Sparkle 2.10 embedded (rpath + Frameworks copy in bundle script, verified launch); `SUFeedURL`/`SUPublicEDKey` are placeholders; launch-at-login via SMAppService; `Scripts/package-release.sh` (dmg + optional notarization); generated `Resources/AppIcon.icns`; wake observer re-anchors |
 
 **Build system:** SwiftPM executable + `Scripts/build-app.sh` (assembles
 `.app`, ad-hoc signs). The `claude.md` verify command works against the
@@ -27,19 +27,19 @@ xcodebuild -scheme MagneticPockets -configuration Debug \
   -destination 'platform=macOS' build
 ```
 
-(The literal command without `-destination` errors out — xcodebuild demands
+(The literal command without `-destination` errors out, xcodebuild demands
 it for Swift packages. Keep this adapted form as the standard verify command.)
 
 ---
 
-## Phase 2 close-out — compliance pass (do first; small & mechanical)
+## Phase 2 close-out, compliance pass (do first; small & mechanical)
 
 1. **State management (claude.md §1):** `PocketModel` is an `ObservableObject`
-   with `@Published`, observed via `@ObservedObject` — explicitly forbidden.
+   with `@Published`, observed via `@ObservedObject`, explicitly forbidden.
    Migrate to `@Observable` (Observation framework); pass it as a plain
    property; `@Bindable` only where two-way bindings appear later.
 2. **Directory layout (claude.md §3, PRD §5.1):** restructure
-   `Sources/MagneticPockets/` into the PRD tree — `App/` (app + delegate
+   `Sources/MagneticPockets/` into the PRD tree, `App/` (app + delegate
    split), `Core/` (panel, controller, debug capture), `Models/` (empty until
    Phase 3), `Views/` (pocket view, magnet components), `Views/Slots/`,
    `Views/Settings/`, `Resources/Info.plist`. Update `Package.swift` path and
@@ -55,22 +55,22 @@ no `ObservableObject`/`@Published`/Combine anywhere in the drawer path.
 
 ---
 
-## Phase 3 — App Context & Persistence
+## Phase 3, App Context & Persistence
 
 **New files**
 
 | File | Responsibility |
 |---|---|
-| `Models/PocketProfile.swift` | `SlotType` enum (`snippet`, `fileDrop`, `colorSwatch`, `urlStash`, `quickNote`); `PocketSlot` (`Identifiable, Codable, Equatable`); `PocketProfile` (id, name, optional `bundleID` = nil→Global, `iconName`, slots) — exactly PRD §5.2 |
+| `Models/PocketProfile.swift` | `SlotType` enum (`snippet`, `fileDrop`, `colorSwatch`, `urlStash`, `quickNote`); `PocketSlot` (`Identifiable, Codable, Equatable`); `PocketProfile` (id, name, optional `bundleID` = nil→Global, `iconName`, slots), exactly PRD §5.2 |
 | `Models/ProfileStore.swift` | `@MainActor @Observable`; load/save `~/Library/Application Support/MagneticPockets/profiles.json` with `.atomic` writes; `os.Logger(subsystem: "com.magneticpockets.app")` on every disk error; seeds defaults: **Global, VS Code, Figma, Safari** with sample slots |
 | `Core/AppContextManager.swift` | `@MainActor @Observable`; observes `NSWorkspace.didActivateApplicationNotification`; ignores self; resolves profile: Pro && `autoSwitchEnabled` → `bundleID` match, else fallback Global; exposes `activeProfile`, active app name/icon |
 
 **Edits**
-- `Views/PocketView.swift` — header shows the active profile's icon + name;
+- `Views/PocketView.swift`, header shows the active profile's icon + name;
   slot area renders `activeProfile.slots` (simple rows this phase, full module
   views in Phase 4); header click opens the profile switcher (manual override,
   Free + Pro). **Implemented as an inline switcher card rather than an
-  `NSPopover`** — popover windows can become key, which would break the
+  `NSPopover`**, popover windows can become key, which would break the
   zero-focus-theft invariant (hard invariant takes precedence over PRD wording).
 - `App/…` wiring: create `ProfileStore` + `AppContextManager` in the delegate;
   inject into the pocket view.
@@ -86,11 +86,11 @@ JSON; zero polling (event-driven only).
 
 ---
 
-## Phase 4 — Core Slot Modules
+## Phase 4, Core Slot Modules
 
 **Status: implemented 2026-12-04.** Implementation notes / deviations:
 
-- The slot list moved into a `ScrollView` — the note editor and add form
+- The slot list moved into a `ScrollView`, the note editor and add form
   exceed the panel height and were pushing the header off the panel (real bug
   caught during verification); this also gives Pro's "scrollable vertical
   list" its architecture early.
@@ -117,7 +117,7 @@ JSON; zero polling (event-driven only).
   types as the drag passes over drop targets; an unregistered type yields a
   nil URL that SwiftUI force-bridges → SIGTRAP mid-drag (reproduced in
   `public.content` and then in the text types probed by the URL stash's
-  former `.plainText` acceptance — the stash now advertises only
+  former `.plainText` acceptance, the stash now advertises only
   `public.url`).
 - The scripted `MP_DEBUG_CYCLE` clicks by fixed coordinates for the default
   seed layout; with a user-customized slot list the probes hit other rows
@@ -138,7 +138,7 @@ JSON; zero polling (event-driven only).
   at 3 slots with a subtle upgrade prompt (Pro seam).
 - **Key-focus nuance (critical):** `NonActivatingHostingView` currently pins
   `needsPanelToBecomeKey = false` unconditionally. Quick Note must be the one
-  exception (PRD §7): make the property dynamic — a controller flag set by
+  exception (PRD §7): make the property dynamic, a controller flag set by
   the text editor's focus state; everything else stays non-key. Re-verify the
   zero-focus-theft log afterwards (only text-editor clicks may show
   `became key`).
@@ -153,24 +153,24 @@ editors.
 
 ---
 
-## Phase 5 — Settings, Dual-Edge & Pro Gating
+## Phase 5, Settings, Dual-Edge & Pro Gating
 
 **New files**
 
 | File | Responsibility |
 |---|---|
 | `Views/Settings/SettingsView.swift` | Native `Settings` scene, 4 tabs (General, Profiles, Appearance, License). `NSApp.activate` allowed **only** for this window (claude.md invariant) |
-| `Core/LicenseManager.swift` | `@MainActor @Observable`; Lemon Squeezy REST validation (choose vendor in this phase — PRD allows Paddle too); Keychain storage; offline grace window |
+| `Core/LicenseManager.swift` | `@MainActor @Observable`; Lemon Squeezy REST validation (choose vendor in this phase, PRD allows Paddle too); Keychain storage; offline grace window |
 
 **Edits**
 - **General:** `SMAppService.mainApp` launch-at-login; edge choice
-  Left/Right/Both; hover-delay slider 100–500ms; auto-hide slider — wire into
+  Left/Right/Both; hover-delay slider 100-500ms; auto-hide slider, wire into
   `PocketController.Metrics` (make them configurable, persisted in settings
   JSON).
 - **Profiles:** profile list; "Add App Profile" via `NSOpenPanel` into
   `/Applications`, reading bundle ID + icon.
 - **Appearance:** glass tint/opacity (may need an overlay or
-  `NSVisualEffectView` backing — flag), accent color, peek visibility.
+  `NSVisualEffectView` backing, flag), accent color, peek visibility.
 - **License:** key entry, status, upgrade link, restore.
 - **Dual-edge (Pro):** generalize `PocketController` with an `Edge` enum;
   second panel anchored to the leftmost display (`min(by: frame.minX)`) with
@@ -185,7 +185,7 @@ on outermost edges; single-edge fallback for Free.
 
 ---
 
-## Phase 6 — Polish & Distribution
+## Phase 6, Polish & Distribution
 
 - **Sparkle** (first and only third-party dependency, per claude.md §1):
   appcast, EdDSA keys, **Check for Updates** menu item.
@@ -193,14 +193,14 @@ on outermost edges; single-edge fallback for Free.
   `.dmg` build; decide SPM-bundle vs generated Xcode project for the release
   pipeline.
 - **Performance budget (PRD §7):** idle CPU 0% (event-driven only), RAM
-  < 35 MB — Instruments pass.
+  < 35 MB, Instruments pass.
 - Edge cases: sleep/wake re-anchor, full-screen Spaces over multiple displays,
   display hot-plug, reduced-transparency/accessibility, app icon, final
   README.
 
 ---
 
-## Remaining roadmap — Phase 1 through Phase 5 (awaiting go-ahead)
+## Remaining roadmap, Phase 1 through Phase 5 (awaiting go-ahead)
 
 **How we'll execute:** one phase at a time. For each phase: file-by-file
 plan → implementation → `xcodebuild` with zero warnings → scripted +
@@ -208,7 +208,7 @@ visual verification (focus-safety, screenshots) → short report. You approve
 before the next phase starts.
 
 Phase numbers here restart at 1 for the remaining roadmap. The PRD labels
-these Phases 3–7 (its Phases 1–2 are the already-delivered baseline: edge
+these Phases 3-7 (its Phases 1-2 are the already-delivered baseline: edge
 engine, hover/pin, non-activating panel).
 
 ### Scope corrections adopted (from the Gemini-feature verification)
@@ -225,13 +225,13 @@ engine, hover/pin, non-activating panel).
   with graceful degradation when denied.
 - **Whisper:** Record/Stop toggle (press-release), on-device recognition
   preferred; Microphone + Speech permission flow with a System Settings link.
-- **File Burner safety:** burns **only its own shelf copies** (app cache) —
+- **File Burner safety:** burns **only its own shelf copies** (app cache).
   never the user's original files. Free: 3 items / 1h; Pro: unlimited +
   custom TTLs + burn-after-drag.
 
 ---
 
-### Phase 1 — Bigger, Clearer Drawer (PRD Phase 3)
+### Phase 1, Bigger, Clearer Drawer (PRD Phase 3)
 
 **Status: ✅ Completed 2026-12-05.** Peek tab `{1462, 235, 340×520}` (8pt
 visible edge); expanded `{1130, 235}`; settings-driven size 420×600 verified
@@ -242,7 +242,7 @@ lock (3/3) and pinned footer verified visually; xcodebuild BUILD SUCCEEDED,
 editing). Resize handles + sliders need a manual drag pass.
 
 **What you'll see:** the pocket opens at a roomy **340×520** by default;
-drag its edge to resize (300–460 wide, height never taller than the screen
+drag its edge to resize (300-460 wide, height never taller than the screen
 minus 32pt). A clearer **8pt** peek tab. Every card shows labelled
 **Copy / Move Up / Move Down / Delete** buttons; Delete asks
 **Confirm / Cancel** in plain words; long text wraps instead of showing
@@ -259,11 +259,11 @@ clicks, hover, pin and dual-edge still verified; screenshots captured.
 
 ---
 
-### Phase 2 — Smart X-Ray + Temporary File Burner (PRD Phase 4)
+### Phase 2, Smart X-Ray + Temporary File Burner (PRD Phase 4)
 
 **Status: ✅ Completed 2026-12-05.** New slot types `smartXRay` and
 `fileBurner`; `SmartXRayEngine` (ImageIO compress/convert with runtime WebP
-probe — **this macOS cannot encode WebP, so JPEG falls back in as designed**;
+probe, **this macOS cannot encode WebP, so JPEG falls back in as designed**;
 metadata stripped by re-encode; PDFKit text + page extraction; text clean +
 email/URL/phone extraction), `FileBurnerManager` (copy-only safety, TTL
 sweep on launch + minute timer, burn-after-drag via drag load callback),
@@ -275,7 +275,7 @@ buttons and the live "burns in 30m" countdown; xcodebuild BUILD SUCCEEDED,
 PDF Pro flows, drag-out burn-after-drag.
 
 **Deviations:** the X-Ray drop target accepts file URLs only (text arrives
-through the visible "Paste Text" button) — advertising plain-text made
+through the visible "Paste Text" button), advertising plain-text made
 SwiftUI probe text representations on foreign file providers mid-drag,
 reproducing the earlier crash class. Free/Pro split per PRD: image compress
 + text clean Free; PDF & contact extraction Pro.
@@ -290,8 +290,8 @@ handle does not accept first responder. Awaiting the user's manual
 drag-out confirmation.
 
 **What you'll see:** drop a file or messy text onto the **X-Ray** card and
-pick a transform — clean text, extract emails/links/phone numbers, shrink/
-convert an image (size before → after), or pull text/pages out of a PDF —
+pick a transform, clean text, extract emails/links/phone numbers, shrink/
+convert an image (size before → after), or pull text/pages out of a PDF.
 then **Copy / Drag Out / Save As / Delete**. The **Burner** is a scratch
 shelf: dropped files show "Burns in 42m", can be dragged out, and delete
 themselves; **Burn Now** removes them immediately.
@@ -314,7 +314,7 @@ email/phone extraction; burner countdown + auto-delete of shelf copies
 
 ---
 
-### Phase 3 — Memory Trigger + Cross-App Bridge (PRD Phase 5)
+### Phase 3, Memory Trigger + Cross-App Bridge (PRD Phase 5)
 
 **Status: ✅ Completed 2026-12-06.** Memory Trigger: `PocketProfile.autoPeek`
 (tolerant decode), `AppContextManager.triggerSource` + `triggerLabel`
@@ -333,7 +333,7 @@ batch). Bridge card captured with injected items. xcodebuild BUILD
 SUCCEEDED, 0 warnings.
 
 **Scope (approved):** v1 app-level triggers only (website/document matching
-is a future opt-in); Bridge collection is manual — automatic highlight/
+is a future opt-in); Bridge collection is manual, automatic highlight/
 screenshot capture is explicitly out of scope.
 
 **What you'll see:** when a chosen app becomes active, its notes/knowledge
@@ -341,7 +341,7 @@ card slides out briefly (~4s, non-activating) and the header shows
 **"Triggered by: Figma"** (or "Global fallback"). The **Bridge** is a
 basket: collect items while you work (drag or copy them in), reorder/copy/
 delete with visible buttons, then a pinned bottom bar formats everything
-(bullets / numbered / markdown / plain) and **Copy All** — optionally
+(bullets / numbered / markdown / plain) and **Copy All**, optionally
 **Send** (copy + bring the target app forward on your explicit click).
 
 **What gets built:** `MemoryTriggerRule` model + resolver in
@@ -361,7 +361,7 @@ formats and copies a reordered batch; no polling; focus safety kept.
 
 ---
 
-### Phase 4 — Whisper Drop + Live Screen Loupe & Ruler (PRD Phase 6)
+### Phase 4, Whisper Drop + Live Screen Loupe & Ruler (PRD Phase 6)
 
 **Status: ✅ Completed 2026-12-06.** Whisper Drop: `Core/WhisperDropEngine`
 (AVAudioEngine + SFSpeechRecognizer, on-device preferred; Microphone + Speech
@@ -371,7 +371,7 @@ unlimited + Clean Paragraph / Bullet Points / Quick Reply presets; Copy /
 Drag Text / Save to Slot / Delete; text drag uses the AppKit handle with a
 temp .txt carrying the transcript; stops when the pocket collapses). Screen
 Loupe: `Core/ScreenLoupeEngine` (event-driven capture around the cursor via
-the shared dlsym screen grabber; live X/Y + hex for all tiers; Pro 2×–8×
+the shared dlsym screen grabber; live X/Y + hex for all tiers; Pro 2×-8×
 canvas + Pin A/B measuring dx/dy/diagonal; Screen Recording permission gate
 with Settings deep link; stops on collapse). Info.plist usage strings added
 (bundle verified). Layout hardened for narrow drawers (visible labels).
@@ -380,7 +380,7 @@ grant mic/speech/screen-recording and verify live behavior.
 
 **What you'll see:** press **Record**, speak, press **Stop** → clean,
 punctuated text with **Copy / Drag / Save to Slot / Delete** (style presets
-on Pro). The **Loupe** shows a live 2×–8× magnified view with cursor
+on Pro). The **Loupe** shows a live 2×-8× magnified view with cursor
 coordinates and hex color; press **Pin** at two points to measure
 dx / dy / diagonal distance, then Copy or Reset.
 
@@ -400,7 +400,7 @@ cleanly on close and quit.
 
 ---
 
-### Monetization update — made completely free (2026-12-06)
+### Monetization update, made completely free (2026-12-06)
 
 Per the owner's decision, MagneticPockets is now **entirely free** with an
 optional Buy Me a Coffee tip link; this **supersedes the PRD's freemium
@@ -414,12 +414,12 @@ and replaced by `Views/Settings/SupportSettingsView` (Settings → Support:
 "free" card with a yellow **Buy Me a Coffee** button, handle placeholder
 `magneticpockets`). Verified with captured Settings screenshots: the Support
 tab renders, and every Appearance control (glass slider, accent picker,
-peek toggle) is enabled — no greyed-out tabs. Debug additions:
+peek toggle) is enabled, no greyed-out tabs. Debug additions:
 `MP_OPEN_SETTINGS` + `MP_SETTINGS_TAB` harness window for tab captures.
 
-### Phase 5 — Features Settings, Free/Pro & Release Finish (PRD Phase 7)
+### Phase 5, Features Settings, Free/Pro & Release Finish (PRD Phase 7)
 
-**Status: ✅ Completed 2026-12-06 — the roadmap is complete.** New
+**Status: ✅ Completed 2026-12-06, the roadmap is complete.** New
 `FeaturesSettingsView` tab: per-tool availability toggles (hidden tools are
 filtered out of the Add Slot picker via `AppSettings.disabledTools`), burner
 lifetime + burn-after-drag (moved out of General), and a Permissions section
@@ -431,7 +431,7 @@ auto-switch/auto-peek, X-Ray PDF/extraction, burner limits, Whisper limits,
 Bridge batch and Loupe zoom/measure stay gated as built. Release finish:
 `Scripts/package-release.sh` now uses the modern diskutil image API via a
 staging folder (root contains `MagneticPockets.app` with embedded
-Sparkle.framework) — produced `build/MagneticPockets-0.1.0.dmg` (1.9 MB,
+Sparkle.framework), produced `build/MagneticPockets-0.1.0.dmg` (1.9 MB,
 ad-hoc signed); notarization skips with instructions until
 `CODESIGN_IDENTITY`/`NOTARY_PROFILE` are provided. Final cycle: expand →
 safe-skip click → retract; xcodebuild BUILD SUCCEEDED, 0 warnings.
@@ -442,7 +442,7 @@ signing + notarization credentials, Buy Me a Coffee handle in
 
 ---
 
-### Post-Roadmap — Modular UI, Monochrome HUD & Dynamic Island Motion (2026-12-08)
+### Post-Roadmap, Modular UI, Monochrome HUD & Dynamic Island Motion (2026-12-08)
 
 **Status: ✅ Completed 2026-12-08.**
 
@@ -480,7 +480,7 @@ signing + notarization credentials, Buy Me a Coffee handle in
 
 ---
 
-### Post-Roadmap — Full Settings Control, Monochrome Cleanup & JSON Backup (2026-12-08)
+### Post-Roadmap, Full Settings Control, Monochrome Cleanup & JSON Backup (2026-12-08)
 
 **Status: ✅ Completed 2026-12-08.**
 
@@ -497,11 +497,11 @@ signing + notarization credentials, Buy Me a Coffee handle in
 - **Full User Control in Settings (`AppSettings`, `SettingsView`,
   `FeaturesSettingsView`, `ProfilesSettingsView`):**
   - **General:** automatic Sparkle update checks + `Check Now…`, vertical
-    alignment (`Top / Center / Bottom`), edge trigger strip (`2–10pt`), retract
-    margin (`12–48pt`), Memory Trigger peek duration (`2–8s`), animation style
+    alignment (`Top / Center / Bottom`), edge trigger strip (`2-10pt`), retract
+    margin (`12-48pt`), Memory Trigger peek duration (`2-8s`), animation style
     (`Dynamic Spring / Snappy / Reduced Motion`), and trackpad haptics toggle.
   - **Appearance:** pocket theme (`Dark HUD / System / Light`), collapsed pill
-    width (`6–12pt`) & height (`60–180pt`), pill activity indicator toggle, and
+    width (`6-12pt`) & height (`60-180pt`), pill activity indicator toggle, and
     card module-badge density toggle.
   - **Features:** all 10 modules toggleable, per-module defaults (X-Ray format
     & JPEG quality, Whisper preset, Bridge format, Loupe zoom), and File Burner
@@ -517,7 +517,7 @@ button rules. Free/Pro limits apply to all six tools. A signed, notarized
 `.dmg` is produced for release.
 
 **What gets built:** Features tab; enforcement matrix for every tool;
-distribution finish — replace Sparkle's `SUFeedURL`/`SUPublicEDKey`
+distribution finish, replace Sparkle's `SUFeedURL`/`SUPublicEDKey`
 placeholders, generate the appcast, and notarize via
 `Scripts/package-release.sh` with your credentials.
 
@@ -529,7 +529,7 @@ installer builds; docs and the roadmap are updated.
 ### Approval checklist before Phase 1 starts
 
 1. Keep the current five slot types **and add** the six new tools.
-2. Burner deletes **only its own copies** — never originals.
+2. Burner deletes **only its own copies**, never originals.
 3. Bridge = manual collection; **Send** activates the target app only on
    your explicit click (default Copy All).
 4. Approve the new **340×520** resizable drawer.
@@ -546,7 +546,7 @@ installer builds; docs and the roadmap are updated.
 3. **Manual pass still needed:** Microphone/Speech (Whisper) and Screen
    Recording (Loupe) TCC checks; file drag-out to Finder (name preservation,
    no crash); Quick Note / Add-Slot typing; burn-after-drag flow.
-4. **Remote:** the git baseline is local only — add a remote/backup when
+4. **Remote:** the git baseline is local only, add a remote/backup when
    ready to push.
 
 **Resolved (kept for the record):** de-licensing refactor (build green, no
@@ -564,12 +564,12 @@ Buy Me a Coffee handle set to `iamrakesh1m` in the Support tab and menu.
   `WhisperDropEngine` (`init()` only) were de-licensed. Settings has no
   License tab; **Support** carries the Buy Me a Coffee link (handle:
   `iamrakesh1m`). No limits remain: unlimited slots, both edges, every tool.
-- The migration is landing across views right now — see "Current build
+- The migration is landing across views right now, see "Current build
   status" below.
 
 ### UX fixes (2026-12-08)
 
-- **Whisper continuous sessions:** recognition segments are chained —
+- **Whisper continuous sessions:** recognition segments are chained.
   partials commit on `isFinal`/error, a fresh segment restarts with capped
   backoff, and the audio tap appends through a lock-protected `RequestBox`.
   The transcript accumulates without resetting until **Stop**.
@@ -593,8 +593,8 @@ Buy Me a Coffee handle set to `iamrakesh1m` in the Support tab and menu.
 - `AppSettings` grew: vertical alignment (Top/Center/Bottom), theme mode
   (Dark HUD / System / Light), animation style (Dynamic Spring / Snappy /
   Reduced), haptics toggle, edge-trigger strip and retract margins, Memory
-  Trigger peek duration, customizable bezel pill (visibility, 6–12 pt width,
-  60–180 pt height, activity indicator), module header badges, and
+  Trigger peek duration, customizable bezel pill (visibility, 6-12 pt width,
+  60-180 pt height, activity indicator), module header badges, and
   per-module defaults (X-Ray format + JPEG quality, Whisper preset, Bridge
   format, Loupe zoom) surfaced in Settings → Features.
 - Settings window: 520×480; General adds Sparkle auto-check +
@@ -608,13 +608,13 @@ Buy Me a Coffee handle set to `iamrakesh1m` in the Support tab and menu.
   **Reset Defaults…** (resets settings and profiles, with confirmation).
   Stores gained `replaceAll(with:)` / `resetToDefaults()`.
 
-### Build status — refactor resolved (2026-12-09)
+### Build status, refactor resolved (2026-12-09)
 
 The de-licensing refactor finished: every stale gating reference was removed
 from the module views and call sites, and the build is green again.
 `swift build` → 0 warnings; `xcodebuild` (Debug, `platform=macOS`) → BUILD
 SUCCEEDED; the scripted cycle passes against a Debug bundle. Cleanup batches
-1–4 are recorded above; baseline commit `f464b89` captures the finished
+1-4 are recorded above; baseline commit `f464b89` captures the finished
 tree.
 
 ### Documentation refresh (2026-12-09)
@@ -628,9 +628,9 @@ current verification workflow.
 
 1. `@MainActor` on every controller/store/manager; monitors & notification
    callbacks dispatched safely to the main actor (current code uses
-   `MainActor.assumeIsolated` — in line with claude.md's intent; `os.Logger`
+   `MainActor.assumeIsolated`, in line with claude.md's intent; `os.Logger`
    replaces ad-hoc logging from Phase 3).
-2. Event-driven only — no `Timer.scheduledTimer`, no `Task.sleep` polling.
+2. Event-driven only, no `Timer.scheduledTimer`, no `Task.sleep` polling.
    (Dwell timers are one-shot `DispatchWorkItem`s, which the rules permit.)
 3. Never `NSApp.activate` for the drawer; Settings window is the only
    exception.

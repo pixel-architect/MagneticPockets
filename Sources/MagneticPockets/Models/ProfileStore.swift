@@ -114,7 +114,7 @@ final class ProfileStore {
         guard !newProfiles.isEmpty else { return }
         profiles = newProfiles
         // An import (or a hand-edited file) may contain no bundleID-nil
-        // profile at all — without a Global fallback the pocket renders a
+        // profile at all, without a Global fallback the pocket renders a
         // dead-end (no slots, no Add Slot), so the invariant is restored
         // before the state is saved.
         ensureGlobalFallback()
@@ -135,7 +135,7 @@ final class ProfileStore {
         save()
     }
 
-    /// `persist: false` defers the disk write — used by the Quick Note
+    /// `persist: false` defers the disk write, used by the Quick Note
     /// editor's debounce so typing doesn't hammer the disk.
     func updateSlot(_ slot: PocketSlot, inProfileWithID profileID: UUID, persist: Bool = true) {
         guard
@@ -181,7 +181,7 @@ final class ProfileStore {
 
     /// Appends one item to a Cross-App Bridge slot. Runs against the
     /// store's current state (not a view snapshot) so several async drop
-    /// completions arriving in any order can't overwrite each other —
+    /// completions arriving in any order can't overwrite each other.
     /// the same guarantee `appendFilePaths` gives the FileDrop shelf.
     func appendBridgeItem(_ item: BridgeItem, toSlotID slotID: UUID, inProfileWithID profileID: UUID) {
         applyBridgeMutation(slotID: slotID, profileID: profileID) { items in
@@ -274,7 +274,7 @@ final class ProfileStore {
                 // (the reseed below overwrites profiles.json on its next save).
                 quarantineUnreadableFile()
                 Self.logger.error("profiles.json unreadable, reseeding defaults: \(error.localizedDescription, privacy: .public)")
-                lastErrorDescription = "profiles.json unreadable — a copy was preserved next to it, defaults reseeded"
+                lastErrorDescription = "profiles.json unreadable, a copy was preserved next to it, defaults reseeded"
             }
         }
 
@@ -285,10 +285,10 @@ final class ProfileStore {
     /// Store invariant: a Global fallback profile (bundleID == nil) always
     /// exists and is the FIRST bundleID-nil profile, so `globalProfile` and
     /// the pocket's active profile can never dangle. Without it the drawer
-    /// is an unusable dead-end — no slots to show, no Add Slot button.
+    /// is an unusable dead-end, no slots to show, no Add Slot button.
     private func ensureGlobalFallback() {
         guard globalProfile == nil else { return }
-        Self.logger.notice("Loaded data has no Global fallback — seeding one")
+        Self.logger.notice("Loaded data has no Global fallback, seeding one")
         if let seeded = Self.seedProfiles().first {
             profiles.insert(seeded, at: 0)
         }
@@ -334,7 +334,7 @@ final class ProfileStore {
                 PocketSlot(
                     type: .snippet,
                     title: "Welcome",
-                    content: "MagneticPockets is yours — use + Add Slot to add tools, then delete this card."
+                    content: "MagneticPockets is yours, use + Add Slot to add tools, then delete this card."
                 ),
             ]),
         ]

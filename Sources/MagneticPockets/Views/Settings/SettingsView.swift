@@ -39,6 +39,7 @@ struct GeneralSettingsView: View {
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
     @State private var autoCheckUpdates = UpdateController.shared.automaticallyChecksForUpdates
+    @State private var disturbStatus: String?
 
     private var settings: SettingsStore { controller.settings }
 
@@ -62,8 +63,20 @@ struct GeneralSettingsView: View {
         )
     }
 
+    /// The global shortcut's on/off toggle: every change re-registers the
+    /// Carbon hotkey so it never drifts from what the settings say.
+    private var hotkeyEnabledBinding: Binding<Bool> {
+        Binding(
+            get: { settings.settings.globalHotkeyEnabled },
+            set: { value in
+                settings.update { $0.globalHotkeyEnabled = value }
+                controller.applyGlobalHotkey()
+            }
+        )
+    }
+
     // Continuous sliders update in memory (persist: false) while dragged and
-    // save once on release — the same single-atomic-write pattern the drawer
+    // save once on release, the same single-atomic-write pattern the drawer
     // size sliders already used. Without this, every slider tick encoded and
     // rewrote settings.json.
     private var hoverDelayBinding: Binding<Double> {
@@ -184,6 +197,48 @@ struct GeneralSettingsView: View {
                 .pickerStyle(.segmented)
             }
 
+            Section("Keyboard Shortcut") {
+                Toggle("Open or close the pocket from any app", isOn: hotkeyEnabledBinding)
+                if settings.settings.globalHotkeyEnabled {
+                    HStack {
+                        Text("Shortcut")
+                        Spacer(minLength: 0)
+                        ShortcutRecorder(
+                            keyCode: settings.settings.globalHotkeyKeyCode,
+                            modifiers: settings.settings.globalHotkeyModifiers
+                        ) { keyCode, modifiers in
+                            settings.update {
+                                $0.globalHotkeyKeyCode = keyCode
+                                $0.globalHotkeyModifiers = modifiers
+                            }
+                            controller.applyGlobalHotkey()
+                        }
+                    }
+                }
+                Text("The shortcut toggles the pocket no matter which app is frontmost. If it clashes with another app's shortcut, record a different one.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section("Do Not Disturb") {
+                Text("The pocket never slides out on its own while these apps are frontmost. The menu and the keyboard shortcut always work.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                ForEach(settings.settings.pocketIgnoredApps, id: \.self) { bundleID in
+                    ignoredAppRow(bundleID)
+                }
+
+                Button("Add App…") { pickIgnoredApp() }
+                    .controlSize(.small)
+
+                if let disturbStatus {
+                    Text(disturbStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section("Hover & Motion") {
                 Slider(
                     value: hoverDelayBinding,
@@ -284,6 +339,72 @@ struct GeneralSettingsView: View {
         } catch {
             launchAtLoginError = "Could not update login item: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: - Do Not Disturb list
+
+    private func ignoredAppRow(_ bundleID: String) -> some View {
+        HStack(spacing: 8) {
+            if let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: appURL.path))
+                    .resizable()
+                    .frame(width: 22, height: 22)
+                Text(ignoredAppName(for: appURL))
+                    .lineLimit(1)
+            } else {
+                Image(systemName: "app.dashed")
+                    .frame(width: 22, height: 22)
+                Text(bundleID)
+                    .lineLimit(1)
+                    .font(.caption)
+            }
+            Spacer(minLength: 0)
+            Button {
+                settings.update { current in
+                    current.pocketIgnoredApps.removeAll { $0 == bundleID }
+                }
+                disturbStatus = nil
+            } label: {
+                Image(systemName: "minus.circle.fill")
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.borderless)
+            .help("Remove \(bundleID) from the list")
+        }
+    }
+
+    private func ignoredAppName(for appURL: URL) -> String {
+        (Bundle(url: appURL)?.localizedInfoDictionary?["CFBundleDisplayName"] as? String)
+            ?? appURL.deletingPathExtension().lastPathComponent
+    }
+
+    private func pickIgnoredApp() {
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.prompt = "Ignore This App"
+
+        guard panel.runModal() == .OK, let url = panel.url,
+              let bundle = Bundle(url: url),
+              let bundleID = bundle.bundleIdentifier
+        else { return }
+
+        guard bundleID != Bundle.main.bundleIdentifier else {
+            disturbStatus = "MagneticPockets itself cannot be on the list."
+            return
+        }
+        var added = false
+        settings.update { current in
+            guard !current.pocketIgnoredApps.contains(bundleID) else { return }
+            current.pocketIgnoredApps.append(bundleID)
+            current.pocketIgnoredApps.sort()
+            added = true
+        }
+        disturbStatus = added
+            ? "The pocket stays quiet in this app."
+            : "That app is already on the list."
     }
 }
 

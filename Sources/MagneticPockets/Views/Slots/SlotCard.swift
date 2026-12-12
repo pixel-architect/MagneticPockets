@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Standard slot card: content on top, then a dedicated footer with labelled,
 /// always-visible action buttons (Copy / Up / Down / Delete). Delete swaps
-/// the footer for an explicit "Cancel / Confirm Delete" row — per the PRD,
+/// the footer for an explicit "Cancel / Confirm Delete" row, per the PRD,
 /// no destructive or primary action may live in a hover-only micro icon.
 struct SlotCard<Content: View>: View {
     let slotType: SlotType

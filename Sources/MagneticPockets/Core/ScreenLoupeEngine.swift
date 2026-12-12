@@ -5,7 +5,7 @@ import os
 /// Live Screen Loupe & Ruler engine (roadmap Phase 4, PRD §5.4).
 ///
 /// Samples a small region around the cursor on every mouse-move (event
-/// driven — no polling timer), renders a magnified loupe image, reads the
+/// driven, no polling timer), renders a magnified loupe image, reads the
 /// pixel under the crosshair, and measures dx/dy/diagonal between two pinned
 /// points. Requires Screen Recording permission; denied permission is
 /// reported with guidance instead of failing silently.
@@ -29,7 +29,7 @@ final class ScreenLoupeEngine {
 
     /// Weak, Sendable handoff for the event-monitor callbacks to reach the
     /// engine that installed them (its own mouse updates, not a shared
-    /// process-global "active" engine — two loupe cards used to fight over
+    /// process-global "active" engine, two loupe cards used to fight over
     /// one static, freezing the first card's canvas).
     private final class EngineBox: @unchecked Sendable {
         weak var engine: ScreenLoupeEngine?

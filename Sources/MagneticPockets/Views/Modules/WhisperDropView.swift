@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Whisper Drop card (roadmap Phase 4, PRD §5.5): record a voice note,
 /// watch the live transcript, edit it, then Copy / Drag Text / Save to Slot.
-/// The app is free — unlimited clips and all style presets.
+/// The app is free, unlimited clips and all style presets.
 struct WhisperDropView: View {
     let slot: PocketSlot
     let profileID: UUID
@@ -131,7 +131,7 @@ struct WhisperDropView: View {
         }
         .onChange(of: engine.transcript) { _, _ in
             // While recording, partial results rewrite the transcript several
-            // times a second — the drag file is only needed once the user can
+            // times a second, the drag file is only needed once the user can
             // actually drag (finished), so write it then, not on every partial.
             if engine.status == .finished {
                 refreshDragFile()
@@ -143,7 +143,7 @@ struct WhisperDropView: View {
                 // no mic session outlives the visible card.
                 engine.stop()
                 // Invariant: a retracted drawer never holds key focus. If the
-                // transcript editor had it, release it — a hidden editor
+                // transcript editor had it, release it, a hidden editor
                 // would otherwise keep swallowing keystrokes until the user
                 // clicks some other app's window.
                 transcriptFocused = false
@@ -220,7 +220,7 @@ struct WhisperDropView: View {
             .buttonStyle(.borderedProminent)
             .tint(.red)
 
-            Text("Recording — tap Stop when done")
+            Text("Recording, tap Stop when done")
                 .font(.system(size: 9))
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -304,7 +304,7 @@ struct WhisperDropView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .fixedSize(horizontal: true, vertical: false)
-                .help("Keep recording — the next speech is added to this transcript")
+                .help("Keep recording, the next speech is added to this transcript")
 
                 Button("Save to Slot") {
                     saveToSlot()

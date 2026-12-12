@@ -51,6 +51,7 @@ final class PocketController {
         installMouseMonitors()
         installObservers()
         applyEdges()
+        applyGlobalHotkey()
     }
 
     /// Removes monitors/observers and tears the panels down.
@@ -72,6 +73,7 @@ final class PocketController {
         }
         wakeObserver = nil
         context.onAutoPeekTrigger = nil
+        GlobalHotkeyCenter.shared.stop()
         burner?.stop()
         burner = nil
         for instance in instances {
@@ -91,7 +93,7 @@ final class PocketController {
     }
 
     /// Creates/destroys instances to match the configured edges (the app is
-    /// free — every edge choice, including `both`, is available to all).
+    /// free, every edge choice, including `both`, is available to all).
     func applyEdges() {
         let desired: [PocketEdge]
         switch settings.settings.edge {
@@ -130,6 +132,21 @@ final class PocketController {
         for instance in instances {
             instance.settingsDidChange()
         }
+    }
+
+    /// Registers (or removes) the pocket's global keyboard shortcut so it
+    /// matches the settings. Called at start and whenever the shortcut or
+    /// its toggle changes in Settings.
+    func applyGlobalHotkey() {
+        guard didStart else { return }
+        GlobalHotkeyCenter.shared.onTrigger = { [weak self] in
+            self?.toggleExpanded()
+        }
+        GlobalHotkeyCenter.shared.update(
+            enabled: settings.settings.globalHotkeyEnabled,
+            keyCode: settings.settings.globalHotkeyKeyCode,
+            carbonModifiers: settings.settings.globalHotkeyModifiers
+        )
     }
 
     private func screen(for edge: PocketEdge) -> NSScreen? {

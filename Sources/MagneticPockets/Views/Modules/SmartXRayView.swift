@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 /// get a result ready to Copy, Drag Out, or Save As. Every action is a
 /// labelled, always-visible button.
 ///
-/// Safety note: the drop target advertises file URLs only — browser/text
+/// Safety note: the drop target advertises file URLs only, browser/text
 /// drags arrive via "Paste Text". Advertising plain-text here made SwiftUI
 /// probe text representations on file providers mid-drag, which crashes on
 /// providers that cannot answer. Drag-out uses the AppKit-backed
@@ -17,6 +17,7 @@ struct SmartXRayView: View {
     private enum Input {
         case none
         case image(URL)
+        case batchImages([URL])
         case pdf(URL)
         case text(String)
         case failure(String)
@@ -27,6 +28,8 @@ struct SmartXRayView: View {
 
     @State private var imageFormat: SmartXRayEngine.ImageFormat = .jpeg
     @State private var imageResult: SmartXRayEngine.ImageResult?
+
+    @State private var batchResults: [SmartXRayEngine.ImageResult] = []
 
     @State private var pdfRangeMode: SmartXRayEngine.PDFRangeMode = .all
     @State private var pdfCustomRange = "1-3"
@@ -53,6 +56,8 @@ struct SmartXRayView: View {
                 emptyState
             case .image(let url):
                 imageState(url: url)
+            case .batchImages(let urls):
+                batchState(urls)
             case .pdf(let url):
                 pdfState(url: url)
             case .text(let string):
@@ -105,7 +110,7 @@ struct SmartXRayView: View {
                         .font(.system(size: 11, weight: .medium))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Shrink images · extract PDF text · clean messy text")
+                    Text("Shrink images · read text from pictures · extract PDF text · clean text")
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -122,6 +127,11 @@ struct SmartXRayView: View {
             )
 
             HStack(spacing: 6) {
+                Button("Grab Text from Screen…") {
+                    grabScreenText()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 Button("Paste Text") {
                     if let text = NSPasteboard.general.string(forType: .string) {
                         acceptText(text)
@@ -135,6 +145,11 @@ struct SmartXRayView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
             }
+            Text("Grab Text reads anything on screen: select an area and the words inside it become editable text. QR codes are read too.")
+                .font(.system(size: 9))
+                .foregroundStyle(.tertiary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -152,12 +167,23 @@ struct SmartXRayView: View {
                     }
                 }
                 if !SmartXRayEngine.webPEncoderAvailable {
-                    Text("WebP isn't supported on this Mac — JPEG/PNG used instead")
+                    Text("WebP isn't supported on this Mac, JPEG/PNG used instead")
                         .font(.system(size: 8))
                         .foregroundStyle(.tertiary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+
+            HStack(spacing: 6) {
+                Button("Read Text in Image") {
+                    Task {
+                        await runOCR(on: url, sourceName: url.lastPathComponent)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                Spacer(minLength: 0)
             }
 
             if let imageResult {
@@ -195,6 +221,77 @@ struct SmartXRayView: View {
         SmartXRayEngine.webPEncoderAvailable
             ? SmartXRayEngine.ImageFormat.allCases
             : [.jpeg, .png]
+    }
+
+    // MARK: - Batch image state
+
+    /// A whole pile of images, compressed in one go: one line per file with
+    /// before/after sizes, drag-out handles, and a single Save All.
+    private func batchState(_ urls: [URL]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            inputSummary(
+                name: "\(batchResults.count) of \(urls.count) images",
+                detail: imageFormat.label
+            )
+
+            HStack(spacing: 6) {
+                ForEach(availableImageFormats) { format in
+                    button(format.label, selected: imageFormat == format) {
+                        imageFormat = format
+                        runBatch(urls)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            ForEach(Array(batchResults.enumerated()), id: \.offset) { _, result in
+                HStack(spacing: 8) {
+                    Image(nsImage: NSImage(contentsOf: result.outputURL) ?? NSImage())
+                        .resizable()
+                        .frame(width: 24, height: 24)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(result.outputURL.lastPathComponent)
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
+                        Text("\(byteString(result.originalBytes)) → \(byteString(result.newBytes))")
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer(minLength: 0)
+                    dragOutButton(for: result.outputURL)
+                }
+                .padding(.vertical, 2)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(.primary.opacity(0.04))
+                )
+            }
+
+            HStack(spacing: 6) {
+                Text(batchSummary)
+                    .font(.system(size: 10, weight: .medium))
+                    .monospacedDigit()
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Button("Save All…") { saveBatchAll() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(batchResults.isEmpty)
+                Button("Clear") { reset() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    private var batchSummary: String {
+        let original = batchResults.reduce(Int64(0)) { $0 + $1.originalBytes }
+        let new = batchResults.reduce(Int64(0)) { $0 + $1.newBytes }
+        guard original > 0 else { return "" }
+        let saved = (1 - Double(new) / Double(original)) * 100
+        return "\(byteString(original)) → \(byteString(new)), \(Int(saved.rounded()))% smaller"
     }
 
     // MARK: - PDF state
@@ -364,7 +461,7 @@ struct SmartXRayView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Capsule().fill(.primary.opacity(0.08)))
-            // AppKit drag session — no SwiftUI provider machinery involved.
+            // AppKit drag session, no SwiftUI provider machinery involved.
             .overlay { FileDragHandle(fileURL: url) }
             .help("Drag this file into any app")
     }
@@ -375,23 +472,51 @@ struct SmartXRayView: View {
         let candidates = providers.filter {
             $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
         }
-        guard let provider = candidates.first else { return false }
+        guard !candidates.isEmpty else { return false }
+        actionHint = nil
 
-        // The card transforms one input at a time; say so instead of
-        // silently ignoring the rest of a multi-file drop.
-        if candidates.count > 1 {
-            actionHint = "Dropped \(candidates.count) files — transforming the first."
-        } else {
-            actionHint = nil
-        }
-
-        provider.loadObject(ofClass: NSURL.self) { object, _ in
-            guard let url = object as? URL, url.isFileURL else { return }
-            Task { @MainActor in
-                acceptFile(url)
+        // Load every dropped file, then route: a pile of images compresses
+        // in one batch, anything else transforms the first file.
+        Task {
+            var urls: [URL] = []
+            for provider in candidates {
+                if let url = await loadFileURL(from: provider) {
+                    urls.append(url)
+                }
             }
+            routeDroppedFiles(urls)
         }
         return true
+    }
+
+    private func loadFileURL(from provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { continuation in
+            provider.loadObject(ofClass: NSURL.self) { object, _ in
+                guard let url = object as? URL, url.isFileURL else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: url)
+            }
+        }
+    }
+
+    private func routeDroppedFiles(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        if urls.count > 1, urls.allSatisfy(isImageFile) {
+            input = .batchImages(urls)
+            batchResults = []
+            runBatch(urls)
+            return
+        }
+        if urls.count > 1 {
+            actionHint = "Dropped \(urls.count) files, transforming the first."
+        }
+        acceptFile(urls[0])
+    }
+
+    private func isImageFile(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .image) == true
     }
 
     private func acceptFile(_ url: URL) {
@@ -432,10 +557,105 @@ struct SmartXRayView: View {
 
     private func chooseFile() {
         let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        acceptFile(url)
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        routeDroppedFiles(panel.urls)
+    }
+
+    // MARK: - Batch compression
+
+    private func runBatch(_ urls: [URL]) {
+        let quality = PocketController.shared.settings?.settings.defaultXRayJPEGQuality ?? 0.72
+        // A sane ceiling keeps a 100-file accidental drop from freezing the
+        // card; the first 20 still transform.
+        batchResults = urls.prefix(20).compactMap {
+            SmartXRayEngine.transformImage(at: $0, format: imageFormat, quality: quality)
+        }
+        if urls.count > 20 {
+            actionHint = "Only the first 20 images were transformed."
+        } else {
+            actionHint = nil
+        }
+    }
+
+    private func saveBatchAll() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.prompt = "Save All Here"
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+
+        var saved = 0
+        for result in batchResults {
+            let destination = uniqueBatchDestination(in: folder, for: result.outputURL.lastPathComponent)
+            // Atomic save: never delete a pre-existing file up front.
+            do {
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    let temporary = folder.appendingPathComponent(".magneticpockets-save-\(UUID().uuidString)")
+                    try FileManager.default.copyItem(at: result.outputURL, to: temporary)
+                    _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+                } else {
+                    try FileManager.default.copyItem(at: result.outputURL, to: destination)
+                }
+                saved += 1
+            } catch {
+                // Keep going: one failed file must not abort the rest.
+                continue
+            }
+        }
+        actionHint = "Saved \(saved) of \(batchResults.count) images to \(folder.lastPathComponent)."
+    }
+
+    /// Same-name collisions get a numbered suffix instead of overwriting.
+    private func uniqueBatchDestination(in folder: URL, for fileName: String) -> URL {
+        let base = folder.appendingPathComponent(fileName)
+        guard FileManager.default.fileExists(atPath: base.path) else { return base }
+        let stem = URL(fileURLWithPath: fileName).deletingPathExtension().lastPathComponent
+        let ext = URL(fileURLWithPath: fileName).pathExtension
+        var index = 1
+        while true {
+            let candidate = folder.appendingPathComponent("\(stem)-\(index).\(ext)")
+            guard FileManager.default.fileExists(atPath: candidate.path) else { return candidate }
+            index += 1
+        }
+    }
+
+    // MARK: - Screen grab & OCR
+
+    private func grabScreenText() {
+        guard CGPreflightScreenCaptureAccess() else {
+            actionHint = "Screen Recording permission is needed. Turn it on in System Settings, Privacy & Security, Screen Recording, then try again."
+            return
+        }
+        actionHint = "Drag to select the text on screen. Esc cancels."
+        Task {
+            guard let url = await SmartXRayEngine.grabScreenRegion() else {
+                actionHint = nil
+                return
+            }
+            actionHint = nil
+            await runOCR(on: url, sourceName: "the screen grab")
+        }
+    }
+
+    /// Reads an image (or the just-captured screen region) and routes the
+    /// recognized text into the existing text tools, QR payloads included.
+    private func runOCR(on url: URL, sourceName: String) async {
+        guard let result = await SmartXRayEngine.recognizeText(at: url) else {
+            input = .failure("Couldn't read \(sourceName).")
+            return
+        }
+        var text = result.text
+        if !result.barcodes.isEmpty {
+            let payloads = result.barcodes.joined(separator: "\n")
+            text = text.isEmpty ? "QR: \(payloads)" : text + "\nQR: \(payloads)"
+        }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            input = .failure("No text or codes found in \(sourceName).")
+            return
+        }
+        acceptText(text)
     }
 
     private func runImage(_ url: URL) {
@@ -460,6 +680,7 @@ struct SmartXRayView: View {
     private func reset() {
         input = .none
         imageResult = nil
+        batchResults = []
         pdfResult = nil
         textResult = nil
         actionHint = nil
@@ -500,7 +721,7 @@ struct SmartXRayView: View {
             }
             actionHint = "Saved \(destination.lastPathComponent)."
         } catch {
-            actionHint = "Couldn't save — \(error.localizedDescription)"
+            actionHint = "Couldn't save, \(error.localizedDescription)"
         }
     }
 
@@ -525,7 +746,7 @@ struct SmartXRayView: View {
         ) {
             actionHint = "Saved \(destination.lastPathComponent)."
         } else {
-            actionHint = "Couldn't write the pages PDF — check the destination folder."
+            actionHint = "Couldn't write the pages PDF, check the destination folder."
         }
     }
 

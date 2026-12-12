@@ -1,4 +1,4 @@
-# CLAUDE.md — Magnetic Pockets
+# CLAUDE.md, Magnetic Pockets
 
 Engineering rules for **Magnetic Pockets**, a free macOS menu-bar utility.
 Read `PRD.md` (product brief + 2026-12-09 amendments) and `PLAN.md` (status,
@@ -7,7 +7,7 @@ history, open items) before planning or changing code.
 ## 1. Tech Stack & Environment
 
 - **Platform:** macOS 14+; Swift 6 toolchain; SwiftPM package (`Package.swift`).
-  There is no `.xcodeproj` — `xcodebuild` works against the package scheme.
+  There is no `.xcodeproj`, `xcodebuild` works against the package scheme.
 - **UI & Frameworks:** SwiftUI for all drawers/settings; AppKit for system
   integration (`NSPanel`, `NSEvent`, `NSWorkspace`, `NSPasteboard`,
   `NSItemProvider`, `NSDraggingSession`); PDFKit / ImageIO / CoreGraphics /
@@ -18,7 +18,7 @@ history, open items) before planning or changing code.
 ## 2. Product Rules
 
 - **The app is completely free.** No license keys, no Pro gating, no upgrade
-  prompts — never reintroduce gating. The only paid surface is the optional
+  prompts, never reintroduce gating. The only paid surface is the optional
   **Buy Me a Coffee** link (Settings → Support and the menu-bar menu; handle
   `iamrakesh1m`).
 - **Ten modules:** Snippet, File Drop Zone, Hex Color, Read Later URL, Quick
@@ -27,13 +27,13 @@ history, open items) before planning or changing code.
 
 ## 3. UI / UX Standards
 
-- **Drawer:** resizable (width 300–460pt; height 380pt+, clamped to
+- **Drawer:** resizable (width 300-460pt; height 380pt+, clamped to
   `visibleFrame.height − 32`); 18pt rounded inner corners with a flat bezel
   edge; configurable bezel pill (default 8pt visible); pinned header and
   footer; content inside a vertical `ScrollView` (12pt card spacing, 16pt
   outer padding).
 - **Themes:** Dark HUD / System / Light. Inside cards use **adaptive colors**
-  (`Color.primary` / `.secondary` / semantic styles) — never hardcoded white
+  (`Color.primary` / `.secondary` / semantic styles), never hardcoded white
   on surfaces. Verify both themes with captures after UI changes.
 - **Module catalog:** 2-column grid; tapping a module adds a ready-to-use
   card immediately with a default title (no naming prompt). Only Snippet and
@@ -52,7 +52,7 @@ history, open items) before planning or changing code.
    `becomesKeyOnlyIfNeeded = true`, `canBecomeMain = false`, and overrides
    `canBecomeKey`. Only explicit text editors (Quick Note, Whisper
    transcript, add-slot form) may take key focus. Never call
-   `NSApp.activate(ignoringOtherApps:)` for drawer actions — Settings only.
+   `NSApp.activate(ignoringOtherApps:)` for drawer actions, Settings only.
 2. **Event-driven only.** No polling timers for cursor position or active
    apps: use `NSEvent` monitors and `NSWorkspace` notifications, removed in
    `stop()` / on terminate. One-shot dispatch timers for hover dwell, retract
@@ -61,7 +61,7 @@ history, open items) before planning or changing code.
    `NSScreen.screens` `maxX` / `minX`; re-anchor on screen-parameter changes
    and wake.
 4. **File drag-out uses AppKit `NSDraggingSession`** through
-   `Views/Components/FileDragHandle.swift` — never SwiftUI `.onDrag` for
+   `Views/Components/FileDragHandle.swift`, never SwiftUI `.onDrag` for
    files (SwiftUI's item-provider machinery force-bridges nil URLs into a
    mid-drag crash). The pasteboard carries `public.file-url` + `public.url` +
    a text fallback.
@@ -73,7 +73,7 @@ history, open items) before planning or changing code.
 
 ## 5. Concurrency & Persistence
 
-- Use `@Observable` only — no `ObservableObject` / `@Published` / Combine.
+- Use `@Observable` only, no `ObservableObject` / `@Published` / Combine.
 - `@MainActor` on controllers, stores, engines, and managers; dispatch
   monitor/notification callbacks safely (`MainActor.assumeIsolated` for
   main-thread AppKit callbacks; `Task { @MainActor in … }` otherwise).

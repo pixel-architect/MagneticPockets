@@ -7,7 +7,7 @@ import CoreGraphics
 /// menu-bar status item) to PNGs. Own-process windows are exempt from the
 /// Screen Recording TCC permission, so this works even when
 /// `screencapture` from a terminal would be blocked.
-/// Trigger: launch with `MP_SELF_CAPTURE=/path/base.png` — files are
+/// Trigger: launch with `MP_SELF_CAPTURE=/path/base.png`, files are
 /// written as `base-<n>-<w>x<h>.png`; `MP_MENUBAR_CAPTURE=/path/strip.png`
 /// dumps the top menu-bar strip.
 @MainActor
@@ -45,7 +45,7 @@ enum DebugCapture {
             else { continue }
 
             // `.optionIncludingWindow` makes the window ID authoritative and
-            // CGRect.null means "the whole window" — captures only our
+            // CGRect.null means "the whole window", captures only our
             // window, never the desktop around it.
             guard let image = windowImage(
                 .null,
@@ -65,7 +65,7 @@ enum DebugCapture {
                 fputs("MP_DEBUG captured window \(windowID) (\(Int(rect.width))x\(Int(rect.height))) → \(out)\n", stderr)
                 written += 1
             } catch {
-                fputs("MP_DEBUG DebugCapture: write failed — \(error)\n", stderr)
+                fputs("MP_DEBUG DebugCapture: write failed, \(error)\n", stderr)
             }
         }
         fputs("MP_DEBUG DebugCapture: \(written) window(s) captured\n", stderr)
@@ -92,7 +92,7 @@ enum DebugCapture {
             try png.write(to: URL(fileURLWithPath: path))
             fputs("MP_DEBUG captured menu-bar strip → \(path)\n", stderr)
         } catch {
-            fputs("MP_DEBUG DebugCapture: strip write failed — \(error)\n", stderr)
+            fputs("MP_DEBUG DebugCapture: strip write failed, \(error)\n", stderr)
         }
     }
 }

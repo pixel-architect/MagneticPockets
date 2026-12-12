@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// Cross-App Bridge card (roadmap Phase 3, PRD §5.3): collect text snippets
 /// and dropped files into a batch, reorder them, then copy a formatted
-/// bundle — or, on an explicit click, hand it to a running app.
+/// bundle, or, on an explicit click, hand it to a running app.
 ///
 /// v1 scope (approved): manual collection only; no automatic highlight or
 /// screenshot capture. "Send" copies the batch and brings the chosen target
@@ -331,7 +331,7 @@ struct CrossAppBridgeView: View {
 
     private func appendItem(content: String) {
         // Routed through the store (not a view snapshot) so multiple async
-        // drop completions can't overwrite each other — dropping several
+        // drop completions can't overwrite each other, dropping several
         // files at once used to keep only the last one.
         store.appendBridgeItem(
             BridgeItem(
@@ -346,7 +346,7 @@ struct CrossAppBridgeView: View {
 
     private func move(_ item: BridgeItem, by offset: Int) {
         // Routed through the store so the reordering runs against the live
-        // list — a view snapshot could clobber a concurrent async drop.
+        // list, a view snapshot could clobber a concurrent async drop.
         store.moveBridgeItem(id: item.id, by: offset, inSlotID: slot.id, inProfileWithID: profileID)
         hint = nil
         copiedFlash = false
@@ -379,7 +379,7 @@ struct CrossAppBridgeView: View {
         copyAll()
         // Explicit user action: bring the chosen target app forward so the
         // formatted bundle can be pasted immediately. `activate(from:options:)`
-        // wants the *currently active* application as the request's source —
+        // wants the *currently active* application as the request's source.
         // for this never-active accessory app that is the frontmost app,
         // not ourselves.
         if let source = NSWorkspace.shared.frontmostApplication {

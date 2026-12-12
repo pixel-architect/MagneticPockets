@@ -366,7 +366,7 @@ struct PocketView: View {
                 }
 
                 if profile.slots.isEmpty {
-                    Text("No slots yet — use Add Slot in the header")
+                    Text("No slots yet, use Add Slot in the header")
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                         .padding(.horizontal, 4)
@@ -377,7 +377,7 @@ struct PocketView: View {
     }
 
     /// Text the generic Copy footer may copy. Bridge and Burner slots store
-    /// a placeholder count ("3 items") in `content` — their own buttons
+    /// a placeholder count ("3 items") in `content`, their own buttons
     /// handle copying properly, so the generic Copy is disabled there.
     private func copyableText(for slot: PocketSlot) -> String? {
         switch slot.type {

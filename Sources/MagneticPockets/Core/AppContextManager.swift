@@ -11,7 +11,7 @@ import os
 @MainActor
 @Observable
 final class AppContextManager {
-    /// Why the current profile is active — drives the header Trigger Badge.
+    /// Why the current profile is active, drives the header Trigger Badge.
     enum TriggerSource: Equatable {
         case globalFallback
         case appTriggered(String)
@@ -20,10 +20,14 @@ final class AppContextManager {
 
     private(set) var activeProfileID: UUID?
     private(set) var activeAppName: String?
+    /// Bundle ID of the frontmost app, kept current via activation events.
+    /// Drives the Do Not Disturb list: while the frontmost app is on it, the
+    /// pocket never slides out on its own (menu and shortcut still work).
+    private(set) var frontmostBundleID: String?
     private(set) var triggerSource: TriggerSource = .globalFallback
 
     /// Memory Trigger: fired when an app activates a non-Global profile that
-    /// has auto-peek enabled (Pro + automatic switching only).
+    /// has auto-peek enabled (requires automatic switching).
     var onAutoPeekTrigger: ((PocketProfile) -> Void)?
 
     private let store: ProfileStore
@@ -94,6 +98,14 @@ final class AppContextManager {
         triggerSource = .globalFallback
     }
 
+    /// True while the frontmost app is on the Do Not Disturb list. The
+    /// pocket's hover trigger and timed peeks stay silent there; the menu
+    /// and the global shortcut always work.
+    var isFrontmostAppIgnored: Bool {
+        guard let frontmostBundleID else { return false }
+        return settings.settings.pocketIgnoredApps.contains(frontmostBundleID)
+    }
+
     // MARK: - Activation handling
 
     @objc private func applicationDidActivate(_ notification: Notification) {
@@ -103,6 +115,7 @@ final class AppContextManager {
         else { return }
 
         activeAppName = app.localizedName
+        frontmostBundleID = app.bundleIdentifier
         resolveProfile(for: app)
     }
 
@@ -112,7 +125,8 @@ final class AppContextManager {
            let match = store.profile(matchingBundleID: bundleID) {
             activeProfileID = match.id
             triggerSource = .appTriggered(app.localizedName ?? match.name)
-            if match.autoPeek {
+            // A Do Not Disturb app never gets a timed peek either.
+            if match.autoPeek, !settings.settings.pocketIgnoredApps.contains(bundleID) {
                 logger.debug("Memory Trigger auto-peek for active app")
                 onAutoPeekTrigger?(match)
             }

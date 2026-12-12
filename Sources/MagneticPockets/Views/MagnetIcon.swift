@@ -4,7 +4,7 @@ import SwiftUI
 /// The magnet mark, used both in the menu bar and in the pocket header.
 ///
 /// This OS's SF Symbols catalog has no "magnet" symbol (probed via
-/// `NSImage(systemSymbolName:)` — it returns nil, which would make a
+/// `NSImage(systemSymbolName:)`, it returns nil, which would make a
 /// `MenuBarExtra(systemImage:)` item invisible). We draw a template
 /// magnet instead (see MagnetMark.swift) and switch to the SF symbol
 /// automatically if a future symbol catalog ships one.

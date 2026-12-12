@@ -38,7 +38,7 @@
 </p>
 -->
 
-**MagneticPockets is completely free and open source.** No license key, no Pro tier, no account, and no telemetry. A single menu bar icon and edge bezel pill put snippets, a file shelf, a self-deleting file burner, color picking, voice-to-text, a screen loupe, and more one hover away — while keeping your cursor and keyboard focus in the app you're using.
+**MagneticPockets is completely free and open source.** No license key, no Pro tier, no account, and no telemetry. A single menu bar icon and edge bezel pill put snippets, a file shelf, a self-deleting file burner, color picking, voice-to-text, a screen loupe, and more one hover away, while keeping your cursor and keyboard focus in the app you're using.
 
 ---
 
@@ -53,15 +53,21 @@ Adding a module takes **one click**: the module grid adds a ready-to-use card wi
 | **Hex Color** | Sample screen colors into `#RRGGBB` swatches; click to copy |
 | **Read Later URL** | Save links with an automatic title and favicon |
 | **Quick Note** | Autosaved scratchpad (the one place the pocket takes keyboard focus when you type) |
-| **Smart X-Ray** | Compress/convert images (metadata stripped), extract PDF text/pages, clean messy text, or pull out emails, links, and phone numbers |
-| **File Burner** | Self-deleting scratch shelf: copies live on a TTL countdown, **Burn Now**, or burn-after-drag — originals are never touched |
+| **Smart X-Ray** | Compress/convert images (metadata stripped, whole batches at once), read text out of images and screenshots with **Grab Text from Screen** (QR codes too), extract PDF text/pages, clean messy text, or pull out emails, links, and phone numbers |
+| **File Burner** | Self-deleting scratch shelf: copies live on a TTL countdown, **Burn Now**, or burn-after-drag, originals are never touched |
 | **Cross-App Bridge** | Collect items into a batch, reorder, and format as Bullets, Numbered, Markdown, or Plain text, then **Copy All** or **Send** to a running app |
 | **Whisper Drop** | Voice to clean text locally; supports continuous sessions across pauses and appending to the same transcript |
 | **Screen Loupe** | Live magnifier with X/Y coordinates, hex color, and Pin-A/Pin-B pixel measuring (auto-pins the drawer while running) |
 
 ### Zero focus theft
 
-Click snippets, copy colors, or drag files out while typing in Xcode, Notes, or a browser — your text caret keeps blinking in the app behind it. Only **Quick Note** and the add-slot form claim keyboard focus when you actively click to type.
+Click snippets, copy colors, or drag files out while typing in Xcode, Notes, or a browser, your text caret keeps blinking in the app behind it. Only **Quick Note** and the add-slot form claim keyboard focus when you actively click to type.
+
+### The pocket comes to you
+
+- **Keyboard shortcut:** toggle the pocket from any app with a global shortcut (default `⌘⌥P`, record your own in Settings, General).
+- **Drag to the edge:** dragging files or links toward the pocket's screen edge slides it open automatically, so you can drop straight onto a card.
+- **Do Not Disturb:** add apps in Settings, General and the pocket stays quiet while they are frontmost. The shortcut and the menu always work.
 
 ---
 
@@ -69,7 +75,7 @@ Click snippets, copy colors, or drag files out while typing in Xcode, Notes, or 
 
 1. Download the latest `.dmg` from the [Releases page](https://github.com/pixel-architect/MagneticPockets/releases) (or [build it yourself](#build-it-yourself)).
 2. Open the `.dmg` and drag **MagneticPockets** into **Applications**.
-3. Launch MagneticPockets from **Applications** — a small magnet icon appears in your menu bar and a subtle pill rests on your screen edge.
+3. Launch MagneticPockets from **Applications**, a small magnet icon appears in your menu bar and a subtle pill rests on your screen edge.
 
 > **First launch on unsigned / ad-hoc builds:** Until Developer ID notarization is configured, macOS Gatekeeper may warn on first open. Right-click **MagneticPockets.app** in Applications, choose **Open**, and confirm **Open** once.
 
@@ -89,11 +95,11 @@ Click snippets, copy colors, or drag files out while typing in Xcode, Notes, or 
 
 Open **Menu bar → Settings…** (`⌘,`). Five tabs let you tailor everything:
 
-- **General** — Launch at login, automatic update checks, pocket edge (Right / Left / Both) and vertical alignment, hover & auto-hide delays, trigger strip width, animation style (Dynamic Spring / Snappy / Reduced Motion), trackpad haptics, and drawer dimensions.
-- **Profiles** — Automatic per-app profile switching (pick any app from `/Applications`), per-profile auto-peek, **Export JSON… / Import JSON…** backups, **Open Data Folder**, and **Reset Defaults…**.
-- **Features** — Toggle individual modules on or off (disabled modules disappear from the Add grid), set defaults for Smart X-Ray, Whisper Drop, Cross-App Bridge, and Screen Loupe, tune File Burner lifetimes (15m / 1h / 4h / 24h), and view permission status.
-- **Appearance** — Switch between Dark HUD, System, or Light pocket themes, adjust glass thickness, and customize the collapsed bezel pill.
-- **Support** — Quick link to support development via Buy Me a Coffee.
+- **General**, Launch at login, automatic update checks, pocket edge (Right / Left / Both) and vertical alignment, hover & auto-hide delays, trigger strip width, animation style (Dynamic Spring / Snappy / Reduced Motion), trackpad haptics, and drawer dimensions.
+- **Profiles**, Automatic per-app profile switching (pick any app from `/Applications`), per-profile auto-peek, **Export JSON… / Import JSON…** backups, **Open Data Folder**, and **Reset Defaults…**.
+- **Features**, Toggle individual modules on or off (disabled modules disappear from the Add grid), set defaults for Smart X-Ray, Whisper Drop, Cross-App Bridge, and Screen Loupe, tune File Burner lifetimes (15m / 1h / 4h / 24h), and view permission status.
+- **Appearance**, Switch between Dark HUD, System, or Light pocket themes, adjust glass thickness, and customize the collapsed bezel pill.
+- **Support**, Quick link to support development via Buy Me a Coffee.
 
 ---
 
@@ -149,20 +155,20 @@ See [Troubleshooting](Documents/TROUBLESHOOTING.md) for common fixes (Gatekeeper
 
 ## Documentation
 
-- [Privacy](Documents/PRIVACY.md) — what stays local and what touches the network
-- [Permissions](Documents/PERMISSIONS.md) — macOS Microphone, Speech, and Screen Recording in plain words
-- [Troubleshooting](Documents/TROUBLESHOOTING.md) — common fixes
-- [Changelog](CHANGELOG.md) — release notes and history
-- [Contributing](CONTRIBUTING.md) — build instructions, debug aids, and conventions
-- [Support](SUPPORT.md) — where to get help
-- [Security](SECURITY.md) — how to report a vulnerability
-- [Product & Engineering Docs](Documents/) — `PRD.md`, `PLAN.md`, and `CLAUDE.md`
+- [Privacy](Documents/PRIVACY.md), what stays local and what touches the network
+- [Permissions](Documents/PERMISSIONS.md), macOS Microphone, Speech, and Screen Recording in plain words
+- [Troubleshooting](Documents/TROUBLESHOOTING.md), common fixes
+- [Changelog](CHANGELOG.md), release notes and history
+- [Contributing](CONTRIBUTING.md), build instructions, debug aids, and conventions
+- [Support](SUPPORT.md), where to get help
+- [Security](SECURITY.md), how to report a vulnerability
+- [Product & Engineering Docs](Documents/), `PRD.md`, `PLAN.md`, and `CLAUDE.md`
 
 ---
 
 ## Community
 
-MagneticPockets is free and open source. Bug reports, feature ideas, and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+MagneticPockets is free and open source. Bug reports, feature ideas, and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 If MagneticPockets saves you time and you'd like to support development, you can [buy me a coffee](https://buymeacoffee.com/iamrakesh1m). Contributions are completely optional; everyone gets the exact same app.
 

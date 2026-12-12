@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Quick Note slot: an inline scratchpad persisted automatically on edit.
-/// This is the ONE place the pocket may take key focus (PRD §7) — the
+/// This is the ONE place the pocket may take key focus (PRD §7), the
 /// controller is told when an editing session begins and ends.
 struct QuickNoteSlotView: View {
     let slot: PocketSlot
@@ -35,7 +35,7 @@ struct QuickNoteSlotView: View {
                     }
                     .onChange(of: editorFocused) { _, isFocused in
                         // Clicking anywhere else commits and closes the
-                        // editor (standard macOS behavior) — otherwise the
+                        // editor (standard macOS behavior), otherwise the
                         // focused text field would keep swallowing clicks.
                         if !isFocused && editing {
                             finishEditing()

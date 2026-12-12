@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Inline "+ Add Slot" flow: a 2-column module catalog. Tapping a module
-/// adds it as a card immediately with a sensible default title — no naming
+/// adds it as a card immediately with a sensible default title, no naming
 /// step. Only content-dependent modules (snippet, link) show a compact
 /// content field; everything else is one click and done.
 struct AddSlotView: View {
@@ -179,7 +179,7 @@ struct AddSlotView: View {
             selectedType = type
             content = ""
             // The form is the only part of this flow with a text editor, so
-            // key focus is claimed exactly here — never for the module grid,
+            // key focus is claimed exactly here, never for the module grid,
             // where clicks must not move keyboard focus into the pocket.
             instance.setTextEditingActive(true)
             withAnimation(.easeInOut(duration: 0.15)) {

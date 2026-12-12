@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// dlsym wrapper for `CGWindowListCreateImage` — deprecated in the SDK
+/// dlsym wrapper for `CGWindowListCreateImage`, deprecated in the SDK
 /// (ScreenCaptureKit is the replacement) but still functional at runtime and
 /// uniquely suited to small synchronous captures (own-window debug shots,
 /// the live loupe). Resolving the symbol dynamically keeps the build

@@ -1,7 +1,7 @@
 import AppKit
 
-/// Hand-drawn magnet mark: the classic horseshoe silhouette — a wide arch
-/// with two legs and flat-cut pole ends — as a monochrome template image
+/// Hand-drawn magnet mark: the classic horseshoe silhouette, a wide arch
+/// with two legs and flat-cut pole ends, as a monochrome template image
 /// so it adapts to light/dark menu bars.
 ///
 /// SF Symbols has no "magnet" glyph on this OS (probed: nil), so the mark

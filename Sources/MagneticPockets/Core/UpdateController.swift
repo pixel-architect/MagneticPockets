@@ -2,7 +2,7 @@ import Foundation
 import Sparkle
 
 /// Thin wrapper around Sparkle's standard updater. The feed URL and EdDSA
-/// public key live in Info.plist (`SUFeedURL` / `SUPublicEDKey`) — replace
+/// public key live in Info.plist (`SUFeedURL` / `SUPublicEDKey`), replace
 /// the placeholders when the release feed and signing keys exist.
 @MainActor
 final class UpdateController {
@@ -11,7 +11,7 @@ final class UpdateController {
     /// True only when Info.plist carries a REAL feed URL and EdDSA key.
     /// Until the release feed exists (the bundled placeholders, or the raw
     /// SwiftPM binary with no Info.plist at all), every Sparkle check would
-    /// fail — so the menu item and the Settings section hide instead of
+    /// fail, so the menu item and the Settings section hide instead of
     /// surfacing update errors to users.
     static var isAvailable: Bool {
         guard

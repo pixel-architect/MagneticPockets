@@ -7,7 +7,7 @@ import os
 /// SAFETY RULE (adopted decision): dropped files are *copied* into
 /// `~/Library/Caches/MagneticPockets/Burner/` and burning removes only those
 /// copies. The user's original files are never touched. Expired copies are
-/// swept at launch, on access, and by a once-per-minute timer (TTL cleanup —
+/// swept at launch, on access, and by a once-per-minute timer (TTL cleanup.
 /// not cursor/app polling).
 @MainActor
 @Observable

@@ -74,7 +74,7 @@ struct ColorSlotView: View {
     }
 
     private var subtitle: String {
-        slot.content.isEmpty ? "No color yet — tap the eyedropper" : slot.content
+        slot.content.isEmpty ? "No color yet, tap the eyedropper" : slot.content
     }
 
     private func copyHex() {

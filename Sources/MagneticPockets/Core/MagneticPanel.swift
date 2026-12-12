@@ -45,7 +45,7 @@ final class MagneticPanel: NSPanel {
 
     /// Borderless windows refuse key status by default; allow it so that
     /// `becomesKeyOnlyIfNeeded` can grant key *when needed only*. (Without
-    /// this override, `becomesKeyOnlyIfNeeded` is dead code — the panel
+    /// this override, `becomesKeyOnlyIfNeeded` is dead code, the panel
     /// could never become key, even for future text input.)
     override var canBecomeKey: Bool { true }
 
@@ -55,7 +55,7 @@ final class MagneticPanel: NSPanel {
     override func becomeKey() {
         super.becomeKey()
         if getenv("MP_DEBUG") != nil {
-            fputs("MP_DEBUG panel became key — keyboard focus moved into the pocket\n", stderr)
+            fputs("MP_DEBUG panel became key, keyboard focus moved into the pocket\n", stderr)
         }
     }
 

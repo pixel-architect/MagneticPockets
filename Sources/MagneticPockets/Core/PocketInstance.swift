@@ -21,11 +21,11 @@ final class PocketInstance {
     /// (so stopping the loupe can release exactly that pin).
     private(set) var isLoupePinned = false
 
-    /// True only while a text editor (Quick Note / Add Slot) is in use —
+    /// True only while a text editor (Quick Note / Add Slot) is in use.
     /// the single exception to the zero-focus-theft invariant (PRD §7).
     private(set) var wantsKeyFocus = false
 
-    /// Drawer width bounds (PRD §4.1): configurable 300–460pt.
+    /// Drawer width bounds (PRD §4.1): configurable 300-460pt.
     private enum SizeBounds {
         static let minWidth: CGFloat = 300
         static let maxWidth: CGFloat = 460
@@ -39,6 +39,9 @@ final class PocketInstance {
     private let settings: SettingsStore
 
     private(set) var panel: MagneticPanel?
+    /// Hair-thin drag sensor along the same edge; opens the pocket when a
+    /// drag from any app crosses the bezel (DragEdgeWindow).
+    private var dragStrip: DragEdgeWindow?
     private var screen: NSScreen?
     private var hoverWorkItem: DispatchWorkItem?
     private var retractWorkItem: DispatchWorkItem?
@@ -80,6 +83,17 @@ final class PocketInstance {
         panel.orderFrontRegardless()
         log("\(edge.rawValue) resting at \(NSStringFromRect(panel.frame))")
 
+        // Drags from other apps only need to graze the edge: a hair-thin
+        // sensor window doorbells the pocket open (never activating it).
+        let strip = DragEdgeWindow(edge: edge, screen: screen) { [weak self] in
+            guard let self, self.panel != nil, !self.isExpanded else { return false }
+            self.setExpanded(true, animated: true)
+            self.log("drag at the edge opened the pocket")
+            return true
+        }
+        dragStrip = strip
+        strip.orderFrontRegardless()
+
 #if DEBUG
         runDebugCycleIfRequested()
 #endif
@@ -90,6 +104,8 @@ final class PocketInstance {
         autoPeekWorkItem?.cancel()
         autoPeekWorkItem = nil
         isLoupePinned = false
+        dragStrip?.orderOut(nil)
+        dragStrip = nil
         panel?.orderOut(nil)
         panel = nil
     }
@@ -143,7 +159,7 @@ final class PocketInstance {
             // Return key status so the frontmost app's window regains
             // keyboard focus the moment the session ends (zero-focus-theft
             // invariant, claude.md §1). NSWindow has no public "resign key"
-            // call — deactivating is the documented trigger for key
+            // call, deactivating is the documented trigger for key
             // resignation, and for this never-active accessory app it is a
             // no-op unless one of our panels currently holds key status.
             // Skipped when our own Settings window is active so focus is
@@ -180,7 +196,7 @@ final class PocketInstance {
         // (the user is interacting); the padded hover zone must not keep a
         // timed peek open.
         if panel.frame.contains(NSEvent.mouseLocation) {
-            log("auto-peek ended (pointer inside — leaving open)")
+            log("auto-peek ended (pointer inside, leaving open)")
             return
         }
         log("auto-peek ended → retracting")
@@ -202,6 +218,14 @@ final class PocketInstance {
             panel.setFrame(target, display: true)
         }
         panel.ignoresMouseEvents = !expanded
+
+        // The drag sensor only matters while collapsed: expanded, the panel
+        // itself covers the edge and the cards own any drag session.
+        if expanded {
+            dragStrip?.orderOut(nil)
+        } else {
+            dragStrip?.orderFrontRegardless()
+        }
 
         if animated && settings.settings.hapticsEnabled {
             NSHapticFeedbackManager.defaultPerformer.perform(
@@ -240,6 +264,7 @@ final class PocketInstance {
         // Re-anchor immediately (no animation): the old display may be gone.
         let target = expandedFrame(on: newScreen)
         panel.setFrame(target, display: true)
+        dragStrip?.reposition(on: newScreen)
         log("screen changed → re-anchored to \(NSStringFromRect(target))")
     }
 
@@ -311,7 +336,7 @@ final class PocketInstance {
         return NSRect(x: x, y: verticalOrigin(on: screen), width: size.width, height: size.height)
     }
 
-    // NOTE: there is deliberately no separate "peek frame" — the collapsed
+    // NOTE: there is deliberately no separate "peek frame", the collapsed
     // panel keeps the expanded frame and `PocketView` morphs/clips its
     // SwiftUI content down to the bezel pill, so both states share geometry.
 
@@ -326,6 +351,12 @@ final class PocketInstance {
     }
 
     private func evaluateHover(at point: NSPoint) {
+        // Do Not Disturb: the frontmost app asked for silence, so the pocket
+        // never slides out on its own there. Menu and shortcut still work.
+        if context.isFrontmostAppIgnored {
+            cancelHoverTimer()
+            return
+        }
         if isInTriggerZone(point) {
             guard hoverWorkItem == nil else { return }
             let delay = settings.settings.hoverDelay
@@ -341,7 +372,7 @@ final class PocketInstance {
 
     private func hoverDwellElapsed() {
         hoverWorkItem = nil
-        guard !isExpanded else { return }
+        guard !isExpanded, !context.isFrontmostAppIgnored else { return }
         // Re-verify: the pointer may have left the zone since the timer fired.
         if isInTriggerZone(NSEvent.mouseLocation) {
             setExpanded(true, animated: true)
@@ -415,7 +446,7 @@ final class PocketInstance {
 
     /// `MP_DEBUG_CYCLE=1` runs a scripted expand → slot click → note-editing
     /// key probe → retract sequence on the right-edge pocket. Used to
-    /// re-verify Phases 1–2 after every change. Keep the pointer away from
+    /// re-verify Phases 1-2 after every change. Keep the pointer away from
     /// the pocket; a live hover can make the synthetic clicks hit other
     /// controls.
     private func runDebugCycleIfRequested() {
@@ -441,7 +472,7 @@ final class PocketInstance {
                 sendClick(at: NSPoint(x: 120, y: drawerSize.height - 121))
                 try? await Task.sleep(for: .seconds(0.6))
             } else {
-                log("debug cycle: first slot is \(firstType.map(String.init(describing:)) ?? "none") — skipping click probe")
+                log("debug cycle: first slot is \(firstType.map(String.init(describing:)) ?? "none"), skipping click probe")
             }
 
             isPinned = false

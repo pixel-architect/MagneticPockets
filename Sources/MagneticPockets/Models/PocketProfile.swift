@@ -23,7 +23,7 @@ struct PocketSlot: Identifiable, Codable, Equatable {
     var content: String            // Snippet text, hex code, URL string, or note body
     /// Legacy single-file field; migrated to `filePaths` on load.
     var filePath: String? = nil
-    /// FileDrop slots hold a shelf of files (paths only — files are never
+    /// FileDrop slots hold a shelf of files (paths only, files are never
     /// duplicated into the app).
     var filePaths: [String]? = nil
     /// Temporary File Burner shelf contents (burner slots only). Each entry

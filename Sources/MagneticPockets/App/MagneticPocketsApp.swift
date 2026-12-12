@@ -22,7 +22,8 @@ struct MagneticPocketsApp: App {
 }
 
 /// The menu that drops from the magnet icon.
-/// Shortcuts fire while the menu is open (standard for menu-bar-only apps).
+/// Shortcuts fire while the menu is open (standard for menu-bar-only apps);
+/// the Toggle Pocket shortcut mirrors the global one from Settings.
 private struct PocketMenu: View {
     @Environment(\.openSettings) private var openSettings
 
@@ -30,7 +31,7 @@ private struct PocketMenu: View {
         Button("Toggle Pocket") {
             PocketController.shared.toggleExpanded()
         }
-        .keyboardShortcut("p", modifiers: [.command, .shift])
+        .keyboardShortcut(toggleKeyEquivalent, modifiers: toggleModifiers)
 
         Button("Settings…") {
             // Activation is allowed for the Settings window only
@@ -56,5 +57,28 @@ private struct PocketMenu: View {
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q", modifiers: .command)
+    }
+
+    /// Falls back to Command+Shift+P when the global shortcut is off or not
+    /// yet registered, so the menu item always shows something sensible.
+    private var toggleKeyEquivalent: KeyEquivalent {
+        guard let stored = PocketController.shared.settings?.settings,
+              stored.globalHotkeyEnabled,
+              let character = GlobalHotkeyCenter.keyCharacter(for: stored.globalHotkeyKeyCode)
+        else { return "p" }
+        return KeyEquivalent(character)
+    }
+
+    private var toggleModifiers: EventModifiers {
+        guard let stored = PocketController.shared.settings?.settings,
+              stored.globalHotkeyEnabled
+        else { return [.command, .shift] }
+        let flags = GlobalHotkeyCenter.eventModifiers(fromCarbon: stored.globalHotkeyModifiers)
+        var modifiers: EventModifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        return modifiers
     }
 }

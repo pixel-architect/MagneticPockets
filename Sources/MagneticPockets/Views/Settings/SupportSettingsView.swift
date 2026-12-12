@@ -31,7 +31,7 @@ struct SupportSettingsView: View {
             Text("MagneticPockets is free")
                 .font(.title3.bold())
 
-            Text("Every tool and feature is unlocked for everyone. If this app saves you time, you can buy me a coffee — it keeps development going.")
+            Text("Every tool and feature is unlocked for everyone. If this app saves you time, you can buy me a coffee, it keeps development going.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
