@@ -68,6 +68,7 @@ enum PocketThemeMode: String, Codable, CaseIterable, Identifiable {
 
 /// Drawer open/close motion feel.
 enum PocketAnimationStyle: String, Codable, CaseIterable, Identifiable {
+    case fluid
     case spring
     case snappy
     case reduced
@@ -76,6 +77,7 @@ enum PocketAnimationStyle: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
+        case .fluid: "Fluid"
         case .spring: "Dynamic Spring"
         case .snappy: "Snappy"
         case .reduced: "Reduced Motion"
@@ -101,7 +103,7 @@ struct AppSettings: Codable, Equatable {
     /// Trackpad haptic feedback on expand, collapse, and pin.
     var hapticsEnabled: Bool = true
     /// Open/close motion style.
-    var animationStyle: PocketAnimationStyle = .spring
+    var animationStyle: PocketAnimationStyle = .fluid
 
     /// 0 = thinnest glass, 1 = most opaque material.
     var glassLevel: Double = 0.35
@@ -191,7 +193,7 @@ struct AppSettings: Codable, Equatable {
         retractMargin = try container.decodeIfPresent(Double.self, forKey: .retractMargin) ?? 24
         autoPeekDuration = try container.decodeIfPresent(TimeInterval.self, forKey: .autoPeekDuration) ?? 4
         hapticsEnabled = try container.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
-        animationStyle = try container.decodeIfPresent(PocketAnimationStyle.self, forKey: .animationStyle) ?? .spring
+        animationStyle = try container.decodeIfPresent(PocketAnimationStyle.self, forKey: .animationStyle) ?? .fluid
         glassLevel = try container.decodeIfPresent(Double.self, forKey: .glassLevel) ?? 0.35
         accent = try container.decodeIfPresent(AccentTheme.self, forKey: .accent) ?? .blue
         themeMode = try container.decodeIfPresent(PocketThemeMode.self, forKey: .themeMode) ?? .darkHUD

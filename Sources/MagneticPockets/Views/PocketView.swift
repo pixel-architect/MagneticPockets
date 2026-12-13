@@ -105,6 +105,12 @@ struct PocketView: View {
             return .linear(duration: 0.01)
         }
         switch settings.settings.animationStyle {
+        case .fluid:
+            // Showy Dynamic Island feel: a slower spring with visible
+            // overshoot while opening, a quicker settling retract.
+            return instance.isExpanded
+                ? .spring(response: 0.5, dampingFraction: 0.78)
+                : .spring(response: 0.32, dampingFraction: 0.9)
         case .spring:
             return instance.isExpanded
                 ? .spring(response: 0.36, dampingFraction: 0.82)
@@ -116,6 +122,33 @@ struct PocketView: View {
         }
     }
 
+    /// Whether the current preset choreographs the Fluid cascade.
+    private var fluidMotion: Bool {
+        settings.settings.animationStyle == .fluid
+    }
+
+    /// Instant-motion guard shared by every choreographed reveal.
+    private var reduceMotion: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            || settings.settings.animationStyle == .reduced
+    }
+
+    /// Animation for cascading reveals. Non-fluid presets get instant
+    /// no-op motion so their single-block feel stays unchanged; callers
+    /// pass `fluidOnly: false` for the always-on mode-switch stagger.
+    private func choreographyAnimation(delay: Double, fluidOnly: Bool) -> Animation {
+        if reduceMotion || (fluidOnly && !fluidMotion) {
+            return .linear(duration: 0.01)
+        }
+        let base: Animation = .spring(response: 0.42, dampingFraction: 0.82)
+        return delay > 0 ? base.delay(delay) : base
+    }
+
+    /// Slide-in distance (points) for content entering from the bezel edge.
+    private var bezelSlide: CGFloat {
+        instance.edge == .right ? 26 : -26
+    }
+
     var body: some View {
         ZStack(alignment: instance.edge == .right ? .trailing : .leading) {
             VStack(spacing: 0) {
@@ -123,6 +156,13 @@ struct PocketView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 16)
                     .padding(.bottom, 12)
+                    .modifier(FluidCascade(
+                        expanded: instance.isExpanded,
+                        active: fluidMotion,
+                        slide: bezelSlide * 0.55,
+                        anchor: instance.edge == .right ? .trailing : .leading,
+                        animation: choreographyAnimation(delay: 0.02, fluidOnly: true)
+                    ))
 
                 Divider().opacity(0.6)
 
@@ -161,6 +201,13 @@ struct PocketView: View {
                 footer
                     .padding(.horizontal, 16)
                     .padding(.bottom, 12)
+                    .modifier(FluidCascade(
+                        expanded: instance.isExpanded,
+                        active: fluidMotion,
+                        slide: bezelSlide * 0.4,
+                        anchor: instance.edge == .right ? .trailing : .leading,
+                        animation: choreographyAnimation(delay: 0.06, fluidOnly: true)
+                    ))
             }
             .frame(width: instance.drawerSize.width, height: instance.drawerSize.height)
             // Inner content blooms out from the bezel with subtle blur + scale.
@@ -363,6 +410,16 @@ struct PocketView: View {
                     ) {
                         slotContent(slot, profile: profile)
                     }
+                    .modifier(FluidCascade(
+                        expanded: instance.isExpanded,
+                        active: fluidMotion,
+                        slide: bezelSlide,
+                        anchor: instance.edge == .right ? .trailing : .leading,
+                        animation: choreographyAnimation(
+                            delay: instance.isExpanded ? Double(index) * 0.024 : 0,
+                            fluidOnly: true
+                        )
+                    ))
                 }
 
                 if profile.slots.isEmpty {
@@ -443,7 +500,7 @@ struct PocketView: View {
                 .padding(.horizontal, 6)
                 .padding(.bottom, 4)
 
-            ForEach(store.profiles) { profile in
+            ForEach(Array(store.profiles.enumerated()), id: \.element.id) { index, profile in
                 let isSelected = profile.id == activeProfile?.id
                 let isHovered = hoveredProfileID == profile.id
                 Button {
@@ -479,6 +536,12 @@ struct PocketView: View {
                 .onHover { hovering in
                     hoveredProfileID = hovering ? profile.id : (hoveredProfileID == profile.id ? nil : hoveredProfileID)
                 }
+                .scaleEffect(mode == .switcher ? 1 : 0.97, anchor: .top)
+                .offset(x: mode == .switcher ? 0 : 10)
+                .animation(
+                    choreographyAnimation(delay: Double(index) * 0.03, fluidOnly: false),
+                    value: mode
+                )
             }
 
             Text("Automatic per-app switching follows the General settings")
@@ -516,18 +579,26 @@ struct PocketView: View {
     }
 
     private func showFooterStatus(_ message: String) {
-        withAnimation(.easeOut(duration: 0.15)) {
+        withAnimation(statusAnimation) {
             footerStatus = message
         }
         footerStatusTask?.cancel()
         footerStatusTask = Task {
             try? await Task.sleep(for: .seconds(1.6))
             if !Task.isCancelled {
-                withAnimation(.easeOut(duration: 0.2)) {
+                withAnimation(statusAnimation) {
                     footerStatus = nil
                 }
             }
         }
+    }
+
+    /// Springy pop for the footer's "Copied" flash, instant with Reduce
+    /// Motion.
+    private var statusAnimation: Animation {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? .linear(duration: 0.01)
+            : .spring(response: 0.3, dampingFraction: 0.75)
     }
 
     private var footer: some View {
@@ -537,7 +608,7 @@ struct PocketView: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(Color.primary.opacity(0.92))
                     .lineLimit(1)
-                    .transition(.opacity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
             } else {
                 Label(slotCountLabel, systemImage: "square.stack.3d.up")
                     .font(.system(size: 10, weight: .medium))
@@ -632,6 +703,25 @@ struct PocketView: View {
                 }
         )
         .help("Drag to resize height")
+    }
+}
+
+/// Fluid-preset reveal choreography shared by cards, the header, and the
+/// footer: content slides in from the bezel edge with a slight scale-up,
+/// staggered by position. Inactive presets render at rest values, so the
+/// modifier is a visible no-op for them.
+private struct FluidCascade: ViewModifier {
+    let expanded: Bool
+    let active: Bool
+    let slide: CGFloat
+    let anchor: UnitPoint
+    let animation: Animation
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(expanded || !active ? 1 : 0.96, anchor: anchor)
+            .offset(x: expanded || !active ? 0 : slide)
+            .animation(animation, value: expanded)
     }
 }
 
