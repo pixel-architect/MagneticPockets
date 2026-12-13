@@ -1,0 +1,7 @@
+# Weekly checks for dependency updates (Sparkle is the only one).
+version: 2
+updates:
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"
