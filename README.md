@@ -93,7 +93,7 @@ Click snippets, copy colors, or drag files out while typing in Xcode, Notes, or 
 
 Open **Menu bar → Settings…** (`⌘,`). Five tabs let you tailor everything:
 
-- **General**, Launch at login, automatic update checks, pocket edge (Right / Left / Both) and vertical alignment, hover & auto-hide delays, trigger strip width, animation style (Dynamic Spring / Snappy / Reduced Motion), trackpad haptics, and drawer dimensions.
+- **General**, Launch at login, automatic update checks, pocket edge (Right / Left / Both) and vertical alignment, hover & auto-hide delays, trigger strip width, animation style (Fluid / Dynamic Spring / Snappy / Reduced Motion), trackpad haptics, and drawer dimensions.
 - **Profiles**, Automatic per-app profile switching (pick any app from `/Applications`), per-profile auto-peek, **Export JSON… / Import JSON…** backups, **Open Data Folder**, and **Reset Defaults…**.
 - **Features**, Toggle individual modules on or off (disabled modules disappear from the Add grid), set defaults for Smart X-Ray, Whisper Drop, Cross-App Bridge, and Screen Loupe, tune File Burner lifetimes (15m / 1h / 4h / 24h), and view permission status.
 - **Appearance**, Switch between Dark HUD, System, or Light pocket themes, adjust glass thickness, and customize the collapsed bezel pill.

@@ -5,6 +5,15 @@ All notable changes to MagneticPockets are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Fluid motion preset:** a new default animation style in Settings, General. The drawer opens on a slower, overshooting spring and its cards cascade in from the bezel edge one after another, Dynamic Island style, while the header and footer counter-slide. Dynamic Spring, Snappy, and Reduced Motion keep their exact previous behavior.
+- **Fluid Settings window:** the five Settings tabs sit on a custom bar whose selection pill glides between tabs, with springy content crossfades and a small icon bounce on the newly selected tab. Reduce Motion keeps every transition instant.
+
+### Changed
+- The footer's "Copied" flash now springs in, and profile switcher rows cascade open, both instant with Reduce Motion.
+
 ## [0.1.2] - 2026-12-12
 
 ### Added
