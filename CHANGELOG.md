@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The footer's "Copied" flash now springs in, and profile switcher rows cascade open, both instant with Reduce Motion.
+- Removed the 1pt hairline outline around the drawer and the bezel pill; the glass edge reads cleaner against any wallpaper.
 
 ## [0.1.2] - 2026-12-12
 

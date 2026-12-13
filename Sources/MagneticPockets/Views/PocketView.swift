@@ -235,23 +235,6 @@ struct PocketView: View {
                 glassBackground.clipShape(outline)
             }
             .opacity(instance.isExpanded || settings.settings.peekTabVisible ? 1 : 0)
-            // Specular top-to-bottom hairline highlight, inset half a point so no
-            // stroke bleeds past the window edge.
-            .overlay(
-                outline.inset(by: 0.5).stroke(
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(0.24),
-                            .white.opacity(0.11),
-                            .white.opacity(0.06),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
-                )
-                .opacity(instance.isExpanded || settings.settings.peekTabVisible ? 1 : 0)
-            )
             // Subtle peek-tab activity indicator on the bezel pill when collapsed.
             .overlay(alignment: instance.edge == .right ? .leading : .trailing) {
                 if !instance.isExpanded
