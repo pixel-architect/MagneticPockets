@@ -3,31 +3,85 @@ import SwiftUI
 
 /// Native macOS Settings window: General, Profiles, Features, Appearance,
 /// Support. The app is free; Support carries the Buy Me a Coffee link.
+/// Tabs use a custom bar so the selection pill glides between tabs and the
+/// content crossfades with a spring, instead of the stock TabView hard cut.
 struct SettingsView: View {
     let controller: PocketController
 
     /// Debug aid: `MP_SETTINGS_TAB=support` preselects a tab for captures.
     @State private var selectedTab = ProcessInfo.processInfo.environment["MP_SETTINGS_TAB"] ?? "general"
+    @Namespace private var tabIndicator
+
+    private static let tabs: [(id: String, label: String, icon: String)] = [
+        ("general", "General", "gearshape"),
+        ("profiles", "Profiles", "person.2"),
+        ("features", "Features", "square.grid.2x2"),
+        ("appearance", "Appearance", "paintbrush"),
+        ("support", "Support", "heart"),
+    ]
+
+    private var tabAnimation: Animation {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? .linear(duration: 0.01)
+            : .spring(response: 0.34, dampingFraction: 0.82)
+    }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            GeneralSettingsView(controller: controller)
-                .tabItem { Label("General", systemImage: "gearshape") }
-                .tag("general")
-            ProfilesSettingsView(controller: controller)
-                .tabItem { Label("Profiles", systemImage: "person.2") }
-                .tag("profiles")
-            FeaturesSettingsView(controller: controller)
-                .tabItem { Label("Features", systemImage: "square.grid.2x2") }
-                .tag("features")
-            AppearanceSettingsView(controller: controller)
-                .tabItem { Label("Appearance", systemImage: "paintbrush") }
-                .tag("appearance")
-            SupportSettingsView()
-                .tabItem { Label("Support", systemImage: "heart") }
-                .tag("support")
+        VStack(spacing: 0) {
+            settingsTabBar
+            Divider().opacity(0.7)
+
+            Group {
+                switch selectedTab {
+                case "general": GeneralSettingsView(controller: controller)
+                case "profiles": ProfilesSettingsView(controller: controller)
+                case "features": FeaturesSettingsView(controller: controller)
+                case "appearance": AppearanceSettingsView(controller: controller)
+                default: SupportSettingsView()
+                }
+            }
+            .id(selectedTab)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .transition(
+                NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                    ? .opacity
+                    : .opacity.combined(with: .offset(x: 14))
+            )
         }
+        .animation(tabAnimation, value: selectedTab)
         .frame(width: 520, height: 480)
+    }
+
+    private var settingsTabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(Self.tabs, id: \.id) { tab in
+                let isSelected = selectedTab == tab.id
+                Button {
+                    selectedTab = tab.id
+                } label: {
+                    Label(tab.label, systemImage: tab.icon)
+                        .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(Color.primary.opacity(0.1))
+                                    .matchedGeometryEffect(id: "settings-tab-pill", in: tabIndicator)
+                            }
+                        }
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .contentShape(Capsule())
+                        .symbolEffect(.bounce, value: isSelected)
+                }
+                .buttonStyle(.plain)
+                .help(tab.label)
+                .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 }
 
