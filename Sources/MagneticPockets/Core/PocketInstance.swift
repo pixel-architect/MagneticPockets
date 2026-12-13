@@ -248,6 +248,28 @@ final class PocketInstance {
                 DebugCapture.captureOwnWindows(to: capturePath)
             }
         }
+
+        // Debug aid: `MP_CAPTURE_SERIES=/tmp/series` grabs a frame sequence
+        // while the drawer opens (step and count come from
+        // MP_CAPTURE_SERIES_STEP / MP_CAPTURE_SERIES_COUNT), so motion
+        // presets can be compared frame by frame. Debug builds only.
+        if expanded,
+           let seriesBase = ProcessInfo.processInfo.environment["MP_CAPTURE_SERIES"],
+           !seriesBase.isEmpty {
+            let env = ProcessInfo.processInfo.environment
+            let step = Double(env["MP_CAPTURE_SERIES_STEP"] ?? "") ?? 0.055
+            let count = max(1, Int(env["MP_CAPTURE_SERIES_COUNT"] ?? "") ?? 12)
+            Task {
+                for frame in 0..<count {
+                    DebugCapture.captureOwnWindows(
+                        to: "\(seriesBase)-\(String(format: "%02d", frame))"
+                    )
+                    if frame < count - 1 {
+                        try? await Task.sleep(for: .seconds(step))
+                    }
+                }
+            }
+        }
 #endif
     }
 
@@ -460,7 +482,10 @@ final class PocketInstance {
             isPinned = true
             log("debug cycle: held open (pinned)")
 
-            try? await Task.sleep(for: .seconds(0.7))
+            // Debug aid: MP_DEBUG_CYCLE_HOLD extends the pinned window
+            // (default 0.7s) so the capture-series hook can outlast it.
+            let hold = ProcessInfo.processInfo.environment["MP_DEBUG_CYCLE_HOLD"].flatMap(Double.init) ?? 0.7
+            try? await Task.sleep(for: .seconds(hold))
             if getenv("MP_DEBUG_CYCLE_IMAGES") != nil {
                 DebugCapture.captureOwnWindows(to: NSTemporaryDirectory() + "mp_pre_click")
             }
